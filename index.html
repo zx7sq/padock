@@ -624,6 +624,27 @@ body:not([data-page]) #main>.panel{margin:12dvh auto;max-width:500px;box-shadow:
 @media(min-width:781px) and (max-height:900px){.mat{gap:9px;padding-block:10px 5px}.deck{row-gap:13px}.shelf{padding-top:4px}}
 @media(min-width:781px) and (max-height:825px){.deck{width:min(96%,max(348px,59dvh))}.shelf{padding-block:4px 8px}.mat{gap:8px}}
 @media(min-width:781px) and (max-height:710px){.deck{width:min(96%,max(328px,56dvh))}.mat{gap:6px;padding-top:6px}.deckNote{font-size:11px;padding:4px 8px}.deck .cardframe .caption{font-size:12px}}
+
+
+.friendFinder:has(.finderMain){padding:0}
+.friendFinder a.finderMain{padding:6px 8px;color:inherit;text-decoration:none;font-weight:650;border-radius:9px}
+.finderLine{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:2px;color:#356519;font-weight:750}
+.finderLine u{text-underline-offset:2px}.finderLine b{background:#e2f2bc;color:#395a08;font-weight:800;font-size:.9em;white-space:nowrap;border-radius:5px;padding:1px 6px}
+.friendFinder:has(.finderMain):hover{box-shadow:0 0 0 2px #ffcf79,0 3px 7px #633c2755}
+.friendFinder .finderMain:hover u{text-decoration-thickness:2px}
+.friendFinder:before{pointer-events:none}
+.findPlayers{display:flex;gap:7px;padding:0 15px 7px;align-items:center;justify-content:center}
+.findPlayers a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:5px 8px;font-size:13px;font-weight:750;background:#f0f9de;color:#44660e;border-radius:7px;border:1px solid #b8d58a}
+.findPlayers .findMain{flex:1}.findPlayers .findAny{background:#fff;color:#71492c;border-color:#cfc0b4}
+[data-theme=night] .friendFinder .finderMain{color:inherit}
+[data-theme=night] .finderLine{color:#d5fb91}
+[data-theme=night] .finderLine b,[data-theme=night] .findPlayers a{background:#415431;color:#e7ffb0;border-color:#728456}
+[data-theme=night] .findPlayers .findAny{background:#414157;color:#ffe7ce;border-color:#727184}
+@media(max-width:480px),(max-height:740px){
+ .friendFinder a.finderMain{padding:5px 4px}.finderLine{gap:4px}.finderLine b{padding-inline:4px}
+ .findPlayers{padding:0 9px 5px;gap:5px}.findPlayers a{font-size:12px;min-height:27px;padding:4px}
+}
+@media(max-width:355px){.finderLine{font-size:10px;flex-wrap:wrap}.findPlayers a{font-size:11px}}
 </style>
 </head>
 <body>
@@ -1785,6 +1806,27 @@ function goals(t){
  <p class="small below">Picks update when settings change. Pins stay if still eligible.</p>
  ${button('reset','','Reset all settings','plain below')}</details></div></div></aside>`
 }
+
+// uma.moe's shared database filters use a string support ID and a numeric minimum LB.
+function trainerSearchURL(id,lb){
+ const filter={sc:String(id)};
+ if(lb>0)filter.lb=lb;
+ return 'https://uma.moe/database?filters='+encodeURIComponent(btoa(JSON.stringify(filter)))
+}
+function trainerSearch(c,lb,slot=false){
+ const japan=DB.region==='ja',cls=slot?'friendFinder':'findPlayers';
+ const globalDate=japan?Catalog.raw()['support-cards'].find(x=>x.support_id===c.id)?.release_en:null;
+ if(!enabled(c)||japan&&(!globalDate||Date.parse(globalDate+'T22:00:00Z')>Date.now())){
+  return slot?'<div class="friendFinder">uma.moe lists Global trainers only. This support is unavailable on Global.</div>':''
+ }
+ const label=lb===4?'4 LB':lb?lb+'+ LB':'Any LB';
+ const link=(n,body,style)=>{const title='Find Global trainers sharing '+c.n+' · '+c.title+' · '+(n?String(n)+' or more limit breaks':'any limit break')+' on uma.moe';
+  return `<a class="${style}" href="${trainerSearchURL(c.id,n)}" target="_blank" rel="noopener noreferrer" title="${esc(title)}" aria-label="${esc(title)}">${body}</a>`
+ };
+ if(slot)return `<div class="friendFinder">${link(lb,`Find a friend who owns this card at <span class="finderLine"><u>https://uma.moe/database</u> <b>${label}</b></span>`,'finderMain')}${japan?'<small>Global player listings</small>':''}</div>`;
+ return `<div class="findPlayers">${link(lb,ic('Group',16)+' Find '+(japan?'Global ':'')+'trainers · '+label+' ↗','findMain')}${lb?link(0,'Any LB ↗','findAny'):''}</div>`
+}
+
 function slot(x,n){
  const c=x.c,p=o.pin.some(y=>y.id===c.id);
  return `<article data-slot="${n+1}" aria-label="${x.b?'Slot 6 · Friend borrow':'Slot '+(n+1)}" class="slot ${c.t} ${x.b?'loan':''}" style="--idx:${n}">
@@ -1793,7 +1835,7 @@ function slot(x,n){
  <div class="slotname">${button('pin',c.id,ic('pin',15),'pin '+(p?'lock':''),p?'Unpin '+c.n:'Pin '+c.n)}
  ${button('info',c.id,esc(c.n),'cardName',c.n+' · '+c.title)}
  ${button('swap',c.id,ic('swap',16),'pin swapBtn','Swap '+c.n)}</div>
- ${x.b?`<div class="friendFinder">Find a friend who owns this card at <a href="https://uma.moe/database" target="_blank" rel="noopener noreferrer" title="Find ${esc(c.n)} · ${esc(c.title)} on uma.moe (Global)">https://uma.moe/database</a>${DB.region==='ja'?'<small>Global player listings</small>':''}</div>`:''}
+ ${x.b?trainerSearch(c,x.lb,true):''}
  </article>`
 }
 function deckReview(){
@@ -1990,6 +2032,7 @@ function cardInfo(id,lv){
    </div>
  </div>
  ${enabled(c)?supportStars(c,scope==='owned'?inv[id].lb:preview.lb,scope):''}
+ <div class="trainerSearch"></div>
  <div class="fc-tabs" role="tablist" aria-label="Card details">${featuredTabs.map((t,i)=>`<button type="button" role="tab" id="fc-tab-${i}" data-fctab="${i}" aria-selected="${i===0}" aria-controls="fc-panel-${i}" tabindex="${i?-1:0}">${t}</button>`).join('')}</div>
  <div class="fc-scroll">${featuredTabs.map((_,i)=>`<section role="tabpanel" id="fc-panel-${i}" aria-labelledby="fc-tab-${i}" tabindex="0" ${i?'hidden':''}></section>`).join('')}</div>
  <div class="fc-actions">${button('close','','Close','btn')}${action}</div></section>`);
@@ -2006,6 +2049,7 @@ function detailStats(){
  const ribbon=title=>`<h3 class="fc-ribbon">${esc(title)}</h3>`;
  $('#fc-cap').textContent='/ '+cap(c,lb);
  $('.fc-gems').innerHTML=starStrip(lb);
+ $('.trainerSearch').innerHTML=trainerSearch(c,detail.scope==='owned'?inv[c.id].lb:detail.lb);
  $('.fc-progress i').style.width=(100*l/cap(c,lb))+'%';
  if(c.u){
   $('#unlock').textContent=(active?'':'Locked · ')+'Lvl '+c.u;
@@ -2249,7 +2293,7 @@ function csv(){
 function about(){
  openBox('How Padock picks cards',`<p>Pick a trainee and a race. The planner starts with a top aptitude in each category. Select your actual target if several grades tie.</p>
  <h3>1 · Choose your pool</h3><p>All cards and Budget are examples. Budget includes R and SR cards plus non-gacha SSRs, including past rewards. My collection fills slots 1–5 using your own cards at their saved levels.</p>
- <p>Slot 6 always recommends a support to borrow from a friend. Any support type can fill it. Use Change to match a card your friend offers. Borrowed cards start at max level, and you can adjust their stars separately. Padock can’t see your in-game friends.</p>
+ <p>Slot 6 always recommends a support to borrow from a friend. Any support type can fill it. Use Change to match a card your friend offers. Borrowed cards start at max level, and you can adjust their stars separately. The link below slot 6 opens uma.moe with the exact support and minimum limit breaks selected. Tap a trainer’s ID there to copy it, then search for that ID in the game. For more options, open the card and choose Any LB. The finder lists Global trainers only.</p>
  <h3>2 · Compare the lineup</h3><p>Recommendations estimate how well a lineup fits your race. The search rewards training bonuses, friendship, priority, early bond, skills matching the race, and scenario links. It balances Speed and Wit with growth rates and distance needs. Longer races give extra weight to stamina and gold recovery. Duplicate skills receive less weight.</p>
  <p>The planner removes the trainee’s own supports, conflicting group members, and scenario restrictions. It cannot guarantee skill activation, event completion, or exact stat targets. Check the course before committing.</p>
  <h3>3 · Read the stats</h3><p>A trainee’s stars set starting stats and the active unique skill. The planner gives a little less weight to stats gained from extra stars. A support’s stars show its limit breaks (LB). Zero means one copy. Four unlocks the maximum level. The stat tables include fixed unique effects once unlocked. Conditional bonuses are described separately. Specialty Priority affects how often a support trains in its specialty.</p>
