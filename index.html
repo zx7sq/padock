@@ -539,6 +539,65 @@ input[type="checkbox"]{box-shadow:none}
 @media(max-width:355px){.sync span:before{display:none}}
 progress{accent-color:#85bf05}
 body:not([data-page]) #main>.panel{margin:12dvh auto;max-width:500px;box-shadow:0 4px 12px #49301b1a}
+
+.starPicker{display:inline-flex;align-items:center;gap:0;flex:0 0 auto;white-space:nowrap;vertical-align:middle;padding:2px 5px;background:#fffaf0cf;border:1px solid #decd9f;border-radius:24px;box-shadow:0 1px 2px #5e441719,inset 0 1px 0 #fff}
+.starPicker .rate{display:grid;place-items:center;width:30px;min-height:30px;border-radius:50%;line-height:1;background:none;cursor:pointer;transition:transform .18s,background-color .18s}
+.starPicker .rate:disabled{cursor:default;opacity:1}
+.starShape{display:block;width:23px;height:23px;fill:#eee7d6;stroke:#a58b61;pointer-events:none}
+.lit>.starShape{fill:#ffc631;stroke:#d17b08;filter:drop-shadow(0 1px .5px #98531a27)}
+.starPicker .rate:hover:not(:disabled){background:#ffe19c73;transform:translateY(-1px) scale(1.12)}
+.starPicker .rate:focus-visible{outline-offset:-1px}
+.rankText{font-size:12px;font-weight:800;margin:0 5px 0 6px;padding-left:8px;border-left:1px solid #d2c193;color:#895616}
+.starPicker .rateZero{font-size:14px;color:#795329;background:#f4ecd9;min-height:25px;width:25px;margin-inline:3px}
+.starPicker .rateZero[aria-pressed=true]{background:#75a909;color:white;box-shadow:inset 0 -2px 0 #528205}
+.heroBody .starPicker{margin:0 0 2px -4px}.hero .rate{width:27px;min-height:26px}.hero .starShape{height:21px;width:21px}
+.hero .starPicker+.alias,.heroBody h2{margin-top:3px}
+.heroBody .rankText{margin-left:3px}
+.growth .starting{display:flex;justify-content:center;align-items:center;gap:5px;min-height:27px;line-height:1}
+.starting strong{font-size:14px;font-weight:800}.growth .starting .yes{font-size:12px}
+.tile>.starPicker{align-self:flex-start}.tile .rate{width:29px;min-height:27px}
+.tile .starShape{width:21px;height:21px}
+.rankSelected,.tablebox tr:hover td.rankSelected{background:#fff3c0;color:#844d08;font-weight:800}
+.supportRating{display:flex;width:100%;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;font-weight:700;font-size:13px}
+.supportRating>span{font-size:13px;font-weight:700}.editCard .supportRating{margin-top:13px}
+.fc .supportRating{padding:0 16px 8px;gap:5px;flex-shrink:0}
+.fc .starPicker{padding:1px 5px}.fc .rate{width:28px;min-height:27px}
+.fc .rateZero{width:24px;min-height:24px}
+.fc .starShape{height:20px;width:20px}
+.starStrip{display:inline-flex;align-items:center;flex:none;gap:0;line-height:1}
+.cardframe .starStrip{width:52%}
+.starStrip>span{display:inline-block;width:25%}
+.starStrip .starShape{height:auto;width:100%;fill:#ddd8cddd;stroke:#816e55;stroke-width:2px}
+.starStrip .lit .starShape{fill:#ffca21;stroke:#b46f00;filter:drop-shadow(0 0 1px #fff)}
+.fc-gems .starStrip{width:64px}.fc-gems:has(.starStrip){background:#fffbe3de;padding:2px 4px}
+.rankPop .starShape,.rankPop.rateZero{animation:starTap .32s cubic-bezier(.2,.7,.2,1)}
+@keyframes starTap{0%{transform:scale(.82) rotate(-12deg)}48%{transform:scale(1.23) rotate(9deg)}100%{transform:none}}
+[data-theme=night] .starPicker{background:#242439d9;border-color:#77708a;box-shadow:inset 0 2px 4px #19172548}
+[data-theme=night] .rankText{color:#ffda83;border-color:#70667d}
+[data-theme=night] .rateZero:not([aria-pressed=true]){background:#424157;color:#ffe8bc}
+[data-theme=night] .rate:not(.lit) .starShape{fill:#514e64;stroke:#bdb3cb}
+[data-theme=night] .rankSelected,[data-theme=night] .tablebox tr:hover td.rankSelected{background:#69522f;color:#ffe38d}
+[data-theme=night] .rate:hover:not(:disabled){background:#ffffff20}
+@media(max-width:1050px),(max-height:760px){
+ .hero .starPicker{padding:0 4px}.hero .starShape{height:19px;width:19px}.hero .rate{width:24px;min-height:24px}.hero .rankText{font-size:11px;padding-left:5px}
+ .starting strong{font-size:13px}.growth .starting .yes{font-size:10px}.growth .starting{min-height:24px;gap:3px}
+ .breakPicker .rate{width:26px;min-height:26px}.breakPicker .starShape{width:20px;height:20px}.breakPicker .rankText{font-size:11px}
+}
+@media(max-width:455px){
+ .fc .supportRating{padding:0 10px 6px}.fc .rate,.breakPicker .rate{width:26px;min-height:27px}
+ .fc .supportRating>span,.editCard .supportRating>span{font-size:12px}
+ .fc .rateZero,.breakPicker .rateZero{width:23px;min-height:23px}
+ .breakPicker .rankText{margin-inline:3px;padding-left:5px}
+ .hero .rate{width:26px;min-height:28px}.hero .starShape{height:21px;width:21px}
+ .heroBody{padding-left:12px}.fc-gems .starStrip{width:50px}
+}
+@media(max-width:365px){
+ .growth .starting{flex-wrap:wrap;gap:2px}.growth .starting strong{font-size:12px}
+ .hero .rate{width:24px}.hero .starShape{height:19px;width:19px}
+ .heroBody .rankText{display:none}.fc .supportRating>span,.editCard .supportRating>span{font-size:11px}.fc .breakPicker .rate,.breakPicker .rate{width:24px}
+}
+@media(max-height:550px){.fc .supportRating{padding-bottom:2px}.fc .rate{min-height:23px}.fc .starShape{width:17px;height:17px}}
+@media(prefers-reduced-motion:reduce){.starPicker .rate:hover:not(:disabled){transform:none}}
 </style>
 </head>
 <body>
@@ -1073,15 +1132,20 @@ function gradeOf(t,axis,value){
  const [values,offset]=axis==='g'?[GROUNDS,0]:axis==='s'?[STYLES,6]:[DISTS,2];
  return t.ap[offset+values.indexOf(value)]||'G';
 }
-function defaultRace(t){
+function starRank(t,value){
+ return Number.isInteger(value)&&value>=t.r&&value<=5&&t.stars?.[value]?value:t.r;
+}
+function starUnique(t,rank){return starRank(t,rank)<3&&t.uniques?.length?t.uniques[0]:t.unique}
+function defaultRace(t,rank=t.r){
+ const unique=starUnique(t,rank);
  // Highest natural rank wins. For ties prefer combinations matching the trainee's own skills.
  let best=null,score=-Infinity;
  for(const g of GROUNDS)for(const d of DISTS)for(const s of STYLES){
   const o={g,d,s};
   const grades=axes.reduce((z,k)=>z+gradesInOrder.indexOf(gradeOf(t,k,o[k])),0);
   let match=0;
-  for(const id of [...t.skills,t.unique])if(relevant(id,o)&&skillAxes(id,o).length){
-   match+=id===t.unique?5:DB.skills[id].r===2?2:1;
+  for(const id of [...t.skills,unique])if(relevant(id,o)&&skillAxes(id,o).length){
+   match+=id===unique?5:DB.skills[id].r===2?2:1;
   }
   const v=match-grades*1000;
   if(v>score){best=o;score=v}
@@ -1120,7 +1184,8 @@ function levelFor(c,b,o,inv){
   return {lb:rec.lb,lv};
  }
  if(!b&&o.pool==='budget'&&c.r==='SSR'&&c.via==='Gacha')return null;
- const lb=b?4:o.lb;
+ const value=o.cardLB?.[c.id];
+ const lb=Number.isInteger(value)&&value>=0&&value<=4?value:(b?4:o.lb);
  return {lb,lv:cap(c,lb)}
 }
 function accepts(rule,o){
@@ -1148,12 +1213,16 @@ function raceTarget(o){
  const dirt=o.g==='Dirt',safe=o.goal==='endurance';
  const weights=[1+gap.d*.09,long?1.2:med?.88:.35,
    (fast||back?1.04:.85)+(dirt?.1:0)+gap.g*.1,fast?.75:.55,.95+gap.s*.09+(front?.08:0)];
+ // Credit extra starting stats modestly against the training need for each attribute.
+ const base=t.stars?.[starRank(t,o.stars)]||t.base;
+ const gains=base.map((v,i)=>Math.max(0,v-t.base[i]));
+ gains.forEach((gain,i)=>weights[i]*=1-Math.min(.1,gain/500));
  const lower=['d','g','s'].filter(k=>gap[k]>0);
  const focus=long?'Stamina and recovery':med?'Speed and sustained pace':back?'Power and acceleration':'Speed and acceleration';
  const note=lower.length?
    'Use inheritance for '+lower.map(k=>o[k]+' '+grades[k]).join(', ')+'. Supports cannot raise aptitude grades.':
    focus+' take priority for '+o.d.toLowerCase()+' races.';
- return {grades,gap,weights,long,med,short,fast,back,front,dirt,safe,note};
+ return {grades,gap,weights,gains,long,med,short,fast,back,front,dirt,safe,note};
 }
 const mean=(a)=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
 function rankCard(c,rec,b,o,target=raceTarget(o)){
@@ -1222,7 +1291,10 @@ function build(o,inv={}){
  for(let c of pool){
   const rec=levelFor(c,false,o,inv);
   if(rec)all.push(rankCard(c,rec,false,o,target));
-  if(o.borrow)sky.push(rec?.lb===4&&rec.lv===cap(c,4)?{...all.at(-1),b:true}:rankCard(c,levelFor(c,true,o,inv),true,o,target));
+  if(o.borrow){
+   const loan=levelFor(c,true,o,inv);
+   sky.push(rec&&rec.lb===loan.lb&&rec.lv===loan.lv?{...all.at(-1),b:true}:rankCard(c,loan,true,o,target));
+  }
  }
  const ownMax=o.borrow?5:6;
  for(const p of o.pin||[]){
@@ -1236,7 +1308,8 @@ function build(o,inv={}){
  const coverage=[[13,5,2],[6,3,1],[7,3,1]];
  const coverageWeight=o.goal==='skills'?1.35:o.goal==='stats'?.5:1;
  const pick=(a,x)=>{
-  const type=x.c.t,bonus=role[type][a.ct[type]||0]??-52;
+  const type=x.c.t,initial=target.gains[TYPES.indexOf(type)]||0;
+  const bonus=(role[type][a.ct[type]||0]??-52)-initial*.06;
   let value=x.score+bonus;
   for(const [id,z] of x.weighted)if(a.taught.has(id))value-=.77*Math.min(z,a.taught.get(id));
   for(let k=0;k<3;k++){
@@ -1350,7 +1423,7 @@ function build(o,inv={}){
  }
  let team=best.team.slice();
  // Where all cards are available at cap, mark the key scenario support or top training pick as the loan.
- if(o.pool==='all'&&o.lb===4&&o.borrow&&!held.some(x=>x.b)&&team.some(y=>y.b)){
+ if(o.pool==='all'&&o.lb===4&&team.every(x=>x.lb===4)&&o.borrow&&!held.some(x=>x.b)&&team.some(y=>y.b)){
   const candidate=team.filter(x=>!held.includes(x)).sort((a,b)=>b.score-a.score)[0];
   team=team.map(x=>({...x,b:x===candidate}));
  }
@@ -1527,9 +1600,10 @@ function rosterRows(){
  if(/^g\d$/.test(f.sort))list.sort((a,b)=>b.growth[+f.sort[1]]-a.growth[+f.sort[1]]);
  $('#traineeGrid').innerHTML=`<div class="rowtitle">${list.length} of ${UMAS.length} outfits</div><div class="traineeGrid below">${list.map(t=>{
  const grades=k=>k.filter((n)=>t.ap[[...GROUNDS,...DISTS,...STYLES].indexOf(n)]==='A');
- const best=defaultRace(t);
+ const best=defaultRace(t,selectedRank(t));
  return `<article class="tile">
- <button data-a="detailUma" data-v="${t.id}" class="flex wide">${face(t)}<div class="flexmin"><b>${esc(t.n)}</b><div class="dim">${esc(t.title)}</div><span class="stars">${'★'.repeat(t.r)}</span></div></button>
+ <button data-a="detailUma" data-v="${t.id}" class="flex wide">${face(t)}<div class="flexmin"><b>${esc(t.n)}</b><div class="dim">${esc(t.title)}</div></div></button>
+ ${ratingBar(t,selectedRank(t))}
  <div class="chips">${['g','d','s'].map(k=>{const selected=f[k]||best[k];return gradeMark(selected,gradeOf(t,k,selected))}).join('')}</div>
  <div class="dim">${t.growth.map((n,i)=>n?'+'+n+'% '+TYPES[i]:'').filter(Boolean).join(' · ')}</div>
  <div class="flex spread">${button('detailUma',t.id,'Profile','plain small')}${enabled(t)?button('useUma',t.id,'Plan deck '+ic('more',14),'mini tint'):'<small>Upcoming</small>'}</div></article>`
@@ -1575,13 +1649,15 @@ function career(t){
 }
 function profile(id=o.id){
  const t=DB.trainees[id];if(!t)return;
- const star=Object.keys(t.stars).sort();
+ const star=Object.keys(t.stars).sort(),rank=selectedRank(t);
+ const cellAttr=s=>' data-stat-rank="'+s+'" class="'+(+s===rank?'rankSelected':'')+'"';
  const evo=DB.index.evo.get(t.id)?.evolutions?.filter(x=>!x.servers||x.servers.includes(DB.region))||[];
  const statuses=(t.statuses||[]).map(i=>DB.index.statuses.get(i)).filter(Boolean);
  openBox(t.n,`<div class="flex spread wrapline">${face(t)}<div class="flexmin"><b>${esc(t.title)}</b><p>${esc(t.date)} · ${esc(t.via)} · #${t.id}</p>${link(t)}</div>${enabled(t)?button('useUma',id,'Plan deck','btn primary'):'Upcoming'}</div>
- <div class="tablebox below"><table><thead><tr><th>Stat</th>${star.map(s=>'<th>'+esc(s)+'★</th>').join('')}<th>Growth</th></tr></thead><tbody>${t.growth.map((v,i)=>`<tr><td>${TYPES[i]}</td>${star.map(s=>'<td>'+esc(t.stars[s][i])+'</td>').join('')}<td>+${v}%</td></tr>`).join('')}</tbody></table></div>
+ <div class="flex spread wrapline below"><b>Star rank</b>${ratingBar(t,rank)}</div>
+ <div class="tablebox below"><table><thead><tr><th>Stat</th>${star.map(s=>'<th'+cellAttr(s)+'>'+esc(s)+'★</th>').join('')}<th>Growth</th></tr></thead><tbody>${t.growth.map((v,i)=>`<tr><td>${TYPES[i]}</td>${star.map(s=>'<td'+cellAttr(s)+'>'+esc(t.stars[s][i])+'</td>').join('')}<td>+${v}%</td></tr>`).join('')}</tbody></table></div>
  <h3>Aptitudes</h3>${[GROUNDS,DISTS,STYLES].map((vs,i)=>`<div class="chips aptRow"><small>${['Track','Distance','Position'][i]}</small>${vs.map(n=>gradeMark(n,gradeOf(t,['g','d','s'][i],n))).join('')}</div>`).join('')}
- <h3>Unique skills</h3>${skillLines(t.uniques)}
+ <div id="rankUnique">${uniqueAtRank(t)}</div>
  <details class="expand"><summary>Innate and potential skills</summary><h3>Innate</h3>${skillLines(t.innate)}<h3>Potential</h3>${skillLines(t.awakening)}</details>
  ${evo.length?`<details class="expand"><summary>Skill evolutions</summary>${evo.map(x=>`<h3>From ${esc(DB.skills[x.old]?.n||x.old)}</h3>${skillLines([x.new])}`).join('')}<p>Check the linked GameTora page for unlock conditions.</p></details>`:''}
  <details class="expand"><summary>Event skills and conditions</summary>${skillLines(t.events)}${statuses.map(a=>`<div class="skillentry"><b>${esc(a.name_en||a.name_en_eon)}</b><div class="dim">${esc(a.desc_en||a.desc_en_eon)}</div></div>`).join('')}</details>
@@ -1591,7 +1667,7 @@ function profile(id=o.id){
 }
 function useTrainee(id,overrides={}){
  const t=DB.trainees[id];if(!enabled(t))return;
- Object.assign(o,{id,...defaultRace(t)},overrides);
+ Object.assign(o,{id,...defaultRace(t,selectedRank(t))},overrides);
  if(o.pool==='mine'&&!o.borrow&&o.pin.some(y=>y.b))o.pin=o.pin.filter(y=>!y.b);
  go('plan')
 }
@@ -1617,7 +1693,7 @@ function portrait(c,hero=false){
  return `<span class="face portrait ${c.t}"><b>${esc(c.n)}</b>${art?`<img alt="" loading="${hero?'eager':'lazy'}" decoding="async" src="${url}" onerror="this.onerror=()=>this.remove();this.classList.add('fallback');this.src='https://gametora.com/images/umamusume/supports/support_card_s_${c.id}.png'">`:''}</span>`
 }
 function playingCard(c,lb,lv,hero){
- return `<span class="cardframe ${c.r} ${c.t}">${portrait(c,hero)}${rarity(c)}<span class="typeBadge" title="${c.t}">${ic(c.t,17)}</span><span class="caption">${diamonds(lb)}<strong>Lv ${lv}</strong></span></span>`
+ return `<span class="cardframe ${c.r} ${c.t}">${portrait(c,hero)}${rarity(c)}<span class="typeBadge" title="${c.t}">${ic(c.t,17)}</span><span class="caption">${starStrip(lb)}<strong>Lv ${lv}</strong></span></span>`
 }
 function sectionTitle(text,extra=''){return `<div class="sect"><strong>${text}</strong><i></i>${extra}</div>`}
 function paneTitle(text,extra=''){return `<div class="ribbon"><h1>${text}</h1>${extra}</div>`}
@@ -1629,8 +1705,8 @@ function goals(t){
  return `<aside class="menuPane"><div class="menuInner">
  ${paneTitle('Deck Planner')}
  ${sectionTitle('Trainee',button('trainee','','Profile '+ic('more',13),'plain small'))}
- <div class="hero">${face(t,true)}<div class="heroBody"><div class="stars">${'★'.repeat(t.r)}</div><h2>${esc(t.n)}</h2><div class="alias">${esc(t.title)}</div>${button('choose','',ic('swap',15)+' Change','mini')}</div></div>
- <div class="growth">${t.growth.map((v,i)=>`<div class="${TYPES[i]}"><span>${TYPES[i]}</span><b class="${v?'yes':'zero'}">${v?'+'+v+'%':'—'}</b></div>`).join('')}</div>
+ <div class="hero">${face(t,true)}<div class="heroBody">${ratingBar(t,selectedRank(t))}<h2>${esc(t.n)}</h2><div class="alias">${esc(t.title)}</div>${button('choose','',ic('swap',15)+' Change','mini')}</div></div>
+ <div class="growth">${t.growth.map((v,i)=>`<div class="${TYPES[i]}"><span>${TYPES[i]}</span><div class="starting"><strong title="Starting ${TYPES[i]}">${t.stars[selectedRank(t)][i]}</strong>${v?`<b class="yes" title="Growth rate">+${v}%</b>`:''}</div></div>`).join('')}</div>
  ${sectionTitle('Race Settings',button('bestRace','','Best aptitudes','plain small'))}
  <div class="form">
  <div class="pair full">${f('g',graded(GROUNDS,0),'Track type')}${f('d',graded(DISTS,2),'Distance')}</div>
@@ -1641,8 +1717,9 @@ function goals(t){
  <div class="form"><div class="${o.pool==='mine'?'full':'pair full'}">
  ${select('pool',[['all','All cards · preview'],['mine','My collection'],['budget','Budget preview']],o.pool,'Support pool','full')}
  ${o.pool!=='mine'?select('lb',[[4,'4 LB · max'],[3,'3 LB'],[2,'2 LB'],[1,'1 LB'],[0,'0 LB · one copy']],o.lb,'Assumed limit breaks'):''}</div>
- <div class="full">${chk('borrow',o.borrow,'Allow one max-level borrow')}</div>
+ <div class="full">${chk('borrow',o.borrow,'Allow one borrow')}</div>
  ${o.pool==='mine'&&!count(inv)?'<p class="note full">Select your owned supports in My Cards.</p>':''}
+ ${count(o.cardLB||{})?`<div class="full flex spread"><small>${count(o.cardLB)} custom support preview${count(o.cardLB)>1?'s':''}</small>${button('resetCardLB','','Reset previews','mini')}</div>`:''}
  <div class="pair full callbuttons">${button('nav','library',medal('library')+' My Cards','btn')}${button('rebuild','','Auto Select '+ic('spark',19),'btn strong')}</div>
  <details class="full"><summary>Advanced options</summary>${f('mode',[['typical','Estimate typical uptime'],['base','Ignore conditional bonuses'],['max','Assume maximum bonuses']],'Conditional effects in ranking')}
  <p class="small below">Picks update when settings change. Pins stay if still eligible.</p>
@@ -1664,7 +1741,7 @@ function deckReview(){
 }
 function plan(animate=true){
  const scroll=main.querySelector('.deck')?$('.menuPane')?.scrollTop||0:0;
- const t=DB.trainees[o.id];res=build(o,inv);
+ const t=DB.trainees[o.id];o.stars=selectedRank(t);res=build(o,inv);
  o.pin=res.held.map(x=>({id:x.c.id,b:x.b}));const team=res.team;
  const group=o.pool==='mine'?o.borrow?'Owned + borrow':'My cards only':o.pool==='budget'?'Budget preview':'All cards preview';
  main.innerHTML=`<div class="split">
@@ -1714,7 +1791,7 @@ function library(){
  <div class="searchTools">${search}${preview}</div>
  ${sectionTitle('Card Settings',button('viewStyle','table','Compare stats '+ic('more',13),'plain small'))}
  <div id="focusCard"></div>
- <p class="note below">Check the cards you own. Select a portrait to set its limit breaks (LB). ${DB.region==='ja'?'Levels follow limit breaks on Japan.':'The level starts at the cap. You can lower it to match the game.'}</p>
+ <p class="note below">Check the cards you own. Select a portrait and tap a star to set its limit breaks (LB). Tap 0 for one copy. ${DB.region==='ja'?'Levels follow limit breaks on Japan.':'The level starts at the cap. You can lower it to match the game.'}</p>
  ${linked}<div class="below">${enter}</div>
  ${sectionTitle('Collection · '+Catalog.regionName(),csvBtn)}
  <div class="pair">${actions}</div>
@@ -1742,7 +1819,7 @@ function cardGrid(items,table,top){
  <div class="flex">${button('info',c.id,face(c),'showCard','View '+c.n)}<div class="flexmin"><b>${esc(c.n)}</b> ${rarity(c)} <div class="dim">${esc(c.title)}</div>${type(c)}</div>${button('info',c.id,'Details','mini')}</div>
  ${enabled(c)?`<div class="flex spread below">${button('toggleCard',c.id,own?'✓ Owned':'+ Add card','mini '+(own?'tint':''))}<label class="flex">Limit breaks ${select('lb:'+c.id,lbs,own?.lb??0,'Limit breaks for '+c.n)}</label>
  ${DB.region==='ja'?`<b>Lv ${own?.lv||cap(c,0)}</b>`:`<label class="flex">Lv <input type="number" class="numbox" aria-label="Level for ${esc(c.n)}" data-level="${c.id}" min="1" max="${cap(c,own?.lb??0)}" value="${own?.lv||cap(c,0)}" ${own?'':'disabled'}></label>`}</div>
- <div class="lbSteps">${lbs.map(([b])=>button('setBreak',c.id+'-'+b,(b?'♦ '.repeat(b):'0 LB'),'mini '+(b===own?.lb?'active':''),'Own at '+b+' limit breaks')).join('')}</div>`:`<p class="note">Scheduled for ${esc(Catalog.clock(c.when))}.</p>`}</div>`;
+ ${supportStars(c,own?.lb??0,own?'owned':'add')}`:`<p class="note">Scheduled for ${esc(Catalog.clock(c.when))}.</p>`}</div>`;
 }
 
 
@@ -1755,15 +1832,92 @@ document.addEventListener('pointerdown',event=>{
  }
 });
 
+let outfitStars={};
+function selectedRank(t){return starRank(t,outfitStars[t.id])}
+function starShape(){
+ return '<svg class="starShape" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 1.8 15.25 8.4 22.7 9.4 17.3 14.6 18.65 22 12 18.5 5.35 22 6.7 14.6 1.3 9.4 8.75 8.4Z" stroke-width="1.45" stroke-linejoin="round"/><path d="M12 4.3 14.45 9.5 19.05 10.05 12 12.3 5.1 10l4.55-.6Z" fill="white" stroke="none" opacity=".42"/></svg>'
+}
+function ratingBar(item,value,isSupport=false){
+ const action=isSupport?'setBreak':'stars',floor=isSupport?0:item.r,max=isSupport?4:5;
+ const amount=isSupport?'limit breaks':'stars';
+ const label=item.n+' · '+item.title+' · '+amount;
+ return `<div class="starPicker ${isSupport?'breakPicker':'umaPicker'}" role="group" aria-label="${esc(label)}" data-id="${item.id}">${Array.from({length:5},(_,i)=>{
+  const n=isSupport?i:i+1;
+  const hint=n<floor?'Starts at '+floor+' stars':isSupport?(n+' LB · Max level '+cap(item,n)):(n+'★ · '+item.n);
+  return `<button type="button" data-a="${action}" data-v="${item.id}-${n}" title="${esc(hint)}" aria-label="${esc(hint)}" aria-pressed="${value===n}" class="rate ${n===0?'rateZero':''} ${n<=value?'lit':''}" ${n<floor?'disabled':''}>${n===0?'0':starShape()}</button>`
+ }).join('')}<span class="rankText" aria-live="polite">${value}${isSupport?' LB':'★'}</span></div>`
+}
+function supportStars(c,lb,scope){
+ const label={owned:'My limit breaks',preview:'Deck preview',loan:'Borrow preview',sample:'Preview',add:'Add at'}[scope]||'Limit breaks';
+ return `<div class="supportRating"><span>${label}</span>${ratingBar(c,lb,true)}</div>`
+}
+function rankFocus(el){
+ if(el){el.focus({preventScroll:true});el.classList.remove('rankPop');void el.offsetWidth;el.classList.add('rankPop')}
+}
+function setOutfitStars(id,n,fromDialog){
+ const t=DB.trainees[id];if(!t||starRank(t,n)!==n)return;
+ outfitStars[id]=n;
+ if(o.id===id)o.stars=n;
+ persist();
+ if(page==='plan'&&o.id===id)plan(false);
+ if(page==='trainees'){
+  const bar=main.querySelector('.umaPicker[data-id="'+id+'"]');
+  if(bar)bar.outerHTML=ratingBar(t,n);
+ }
+ if(fromDialog){
+  const box=modal.querySelector('.umaPicker');
+  if(box)box.outerHTML=ratingBar(t,n);
+  for(const cell of modal.querySelectorAll('[data-stat-rank]'))cell.classList.toggle('rankSelected',+cell.dataset.statRank===n);
+  const current=modal.querySelector('#rankUnique');
+  if(current)current.innerHTML=uniqueAtRank(t);
+ }
+ rankFocus((fromDialog?modal:main).querySelector('[data-a=stars][data-v="'+id+'-'+n+'"]'))
+}
+function uniqueAtRank(t){
+ const rank=selectedRank(t),active=starUnique(t,rank);
+ const other=t.uniques.filter(i=>i!==active);
+ return `<h3>Unique skill at ${rank}★</h3>${skillLines([active])}${other.length?`<details class="expand"><summary>${rank<3?'Upgrade at 3★':'Earlier skill below 3★'}</summary>${skillLines(other)}</details>`:''}`
+}
+function setSupportStars(id,n,fromDialog){
+ const c=DB.cards[id];if(!enabled(c)||!Number.isInteger(n)||n<0||n>4)return;
+ const scope=fromDialog?detail.scope:'owned';
+ const old=inv[c.id],max=cap(c,n);
+ const lv=scope==='owned'&&old&&old.lv!==cap(c,old.lb)&&!c.autoLevel?Math.min(old.lv,max):max;
+ if(scope==='owned'){
+  focused=id;
+  if(page==='library'&&flt.lb!=='mixed'){flt.lb='mixed';const select=$('[data-k=preview]');if(select)select.value='mixed'}
+  markOwned(c,{lb:n,lv})
+ }else if(scope==='preview'||scope==='loan'){
+  o.cardLB={...o.cardLB,[c.id]:n};persist()
+ }
+ if(fromDialog&&detail.id===id){
+  detail.lb=n;detail.lv=lv;
+  const input=modal.querySelector('[data-k=detailLevel]');
+  input.value=String(lv);
+  modal.querySelector('.supportRating').outerHTML=supportStars(c,n,scope);
+  if(scope==='sample'){
+   const add=modal.querySelector('[data-a=toggleOwn]');if(add)add.textContent='Add at '+n+' LB'
+  }
+  if(page==='plan'){
+   plan(false);
+   const action=modal.querySelector('.fc-actions .primary');
+   if(action&&(scope==='preview'||scope==='loan'||scope==='owned'))action.outerHTML=res.team.some(x=>x.c.id===id)?button('swap',id,'Swap Support','btn primary'):button('close','','View New Deck','btn primary')
+  }
+  detailStats()
+ }
+ rankFocus((fromDialog?modal:main).querySelector('[data-a=setBreak][data-v="'+id+'-'+n+'"]'))
+}
+
 const featuredTabs=['Support Effects','Skills','Career Events','Card Info'];
 function cardInfo(id,lv){
  const c=DB.cards[id];if(!c)return;
  const pick=page==='plan'&&res?.team?.find(x=>x.c.id===id);
  const preview=pick||atPreview(c);
- detail={id,lv:lv||preview.lv,lb:preview.lb};
+ const scope=pick?(pick.b?'loan':o.pool==='mine'?'owned':'preview'):inv[id]?'owned':'sample';
+ detail={id,lv:lv||preview.lv,lb:preview.lb,scope};
  const levels=c.autoLevel?lbs.map(([b])=>[cap(c,b),'Lv '+cap(c,b)+' · '+b+' LB']):Array.from({length:cap(c,4)},(_,n)=>[n+1,'Lvl '+(n+1)]);
  const unique=Object.keys(c.mods).map(k=>esc(DB.effects[k][0])).join(' and ');
- const action=pick?button('swap',id,'Swap Support','btn primary'):enabled(c)?button('toggleOwn',id,inv[id]?'Remove Card':'Add to My Cards','btn '+(inv[id]?'danger':'primary')):button('database','','Release Info','btn primary');
+ const action=pick?button('swap',id,'Swap Support','btn primary'):enabled(c)?button('toggleOwn',id,inv[id]?'Remove Card':'Add at '+detail.lb+' LB','btn '+(inv[id]?'danger':'primary')):button('database','','Release Info','btn primary');
  openBox('Featured Cards',`<section class="fc">
  <div class="fc-head">
    <div class="fc-art ${c.t} ${c.r}">${face(c,true)}<span class="fc-rank">${c.r}</span><span class="fc-kind" title="${c.t}" aria-label="${c.t}">${ic(c.t,18)}</span><span class="fc-gems"></span></div>
@@ -1774,6 +1928,7 @@ function cardInfo(id,lv){
       <div class="fc-brief" title="${esc(c.special?.text||'')}">${unique||esc(c.special?.text||'See Card Info for details.')}</div></div>`:`<div class="fc-basic">${esc(c.via)} · ${esc(c.date)}<br>${c.r} ${c.t} Support Card</div>`}
    </div>
  </div>
+ ${enabled(c)?supportStars(c,scope==='owned'?inv[id].lb:preview.lb,scope):''}
  <div class="fc-tabs" role="tablist" aria-label="Card details">${featuredTabs.map((t,i)=>`<button type="button" role="tab" id="fc-tab-${i}" data-fctab="${i}" aria-selected="${i===0}" aria-controls="fc-panel-${i}" tabindex="${i?-1:0}">${t}</button>`).join('')}</div>
  <div class="fc-scroll">${featuredTabs.map((_,i)=>`<section role="tabpanel" id="fc-panel-${i}" aria-labelledby="fc-tab-${i}" tabindex="0" ${i?'hidden':''}></section>`).join('')}</div>
  <div class="fc-actions">${button('close','','Close','btn')}${action}</div></section>`);
@@ -1789,7 +1944,7 @@ function detailStats(){
  const titles=new Map(Catalog.raw().support_effects.map(e=>[e.id,e.desc_en||e.desc_en_eon||'']));
  const ribbon=title=>`<h3 class="fc-ribbon">${esc(title)}</h3>`;
  $('#fc-cap').textContent='/ '+cap(c,lb);
- $('.fc-gems').innerHTML=diamonds(lb);
+ $('.fc-gems').innerHTML=starStrip(lb);
  $('.fc-progress i').style.width=(100*l/cap(c,lb))+'%';
  if(c.u){
   $('#unlock').textContent=(active?'':'Locked · ')+'Lvl '+c.u;
@@ -1850,16 +2005,21 @@ let inv={},saved=[],art=true,o=structuredClone(DEF),page='plan',res,timer,detail
 const flt={q:'',t:'',r:'',own:false,sort:'rarity',dir:-1,lb:'mixed',metric:'8'};
 let swapTarget=null;
 function loadLocal(){
+ outfitStars={};
 try{
  const a=JSON.parse(localStorage.getItem(Catalog.key())||'{}');
  if(a.cards&&count(a.cards))inv=readInventory(JSON.stringify({format:'Paddock-1',server:DB.region,cards:a.cards}),DB.cards,DB.region).cards;
  saved=Array.isArray(a.saved)?a.saved.filter(s=>s.cfg&&DB.trainees[s.cfg.id]&&s.slots?.every(x=>DB.cards[x.id])):[];
  if(a.cfg&&DB.trainees[a.cfg.id]&&DB.scenarios[a.cfg.sc]&&Array.isArray(a.cfg.pin)&&Array.isArray(a.cfg.exclude))o={...o,...a.cfg};
+ for(const [id,value] of Object.entries(a.outfitStars||{})){
+  const t=DB.trainees[id];if(t&&starRank(t,value)===value)outfitStars[id]=value
+ }
+ if(!outfitStars[o.id])outfitStars[o.id]=starRank(DB.trainees[o.id],o.stars);
  art=a.art!==false;
 }catch{$('#nostore').hidden=false}
 }
 loadLocal();
-function persist(){try{localStorage.setItem(Catalog.key(),JSON.stringify({cards:inv,cfg:o,saved,art}))}catch{$('#nostore').hidden=false}}
+function persist(){try{localStorage.setItem(Catalog.key(),JSON.stringify({cards:inv,cfg:o,saved,art,outfitStars}))}catch{$('#nostore').hidden=false}}
 function toast(msg){const box=$('#toast');box.textContent=msg;box.hidden=false;clearTimeout(timer);timer=setTimeout(()=>box.hidden=true,3300)}
 const paths={
  plan:'M4 3h10v14H4z M17 7l4 2-5 12-8-2',library:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -1885,7 +2045,7 @@ function face(c,hero=false){
 function link(c){return `<a href="https://gametora.com/umamusume/${c.t?'supports':'characters'}/${esc(c.url)}" target="_blank" rel="noreferrer">GameTora ↗</a>`}
 function type(c){return `<span class="type ${c.t}">${ic(c.t)}${c.t}</span>`}
 function rarity(c){return `<span class="rank ${c.r}">${c.r}</span>`}
-function diamonds(l){return `<span title="${l} of 4 limit breaks" aria-label="${l} limit breaks" class="diamonds">${[1,2,3,4].map(i=>`<i class="${i<=l?'filled':''}"></i>`).join('')}</span>`}
+function starStrip(l){return `<span title="${l} limit breaks" aria-label="${l} limit breaks" class="starStrip">${[1,2,3,4].map(i=>`<span class="${i<=l?'lit':''}">${starShape()}</span>`).join('')}</span>`}
 function nameplate(c,level=''){return `<div class="flexmin"><span class="name">${esc(c.n)}</span><span class="dim aliasline" title="${esc(c.title)}">${esc(c.title)}</span>${level}</div>`}
 function markSkill(i,short=false){
  const sk=DB.skills[i],ok=relevant(i,o),why=[...sk.s,...sk.d,...sk.g].join(' · ');
@@ -1931,7 +2091,7 @@ function summary(t,team){
  ${warns.length?`<div class="alert above">${warns.join('<br>')}</div>`:''}
  <div class="rowtitle">Gold skills to look for</div><div class="chips" style="margin-top:7px">${skillTags(golds,true)}</div>
  ${natural.length?`<p class="note below">${esc(t.n)} also has a recovery option through potential or innate skills · ${natural.map(i=>esc(DB.skills[i].n)).join(', ')}.</p>`:''}
- <div class="small below">Skills depend on hints and events. A stat range shows the fixed value and its conditional maximum. Open View stats for the trigger.</div>
+ <div class="small below">Skills depend on hints and events. Card Info shows conditional bonuses and their triggers.</div>
  <details class="below"><summary>All matching skills (${skillIds.length})</summary><div class="chips">${skillTags(skillIds)}</div></details>
  </div>`
 }
@@ -1992,7 +2152,7 @@ function renderSaved(){
  main.innerHTML=titlebar('Local to this browser','Saved decks',button('nav','plan','Back to planner','btn'))+
  (saved.length?`<div class="list">${saved.map(({cfg,slots},i)=>{
  const u=DB.trainees[cfg.id];return `<section class="panel section">
- <div class="flex spread wrapline"><div><h3>${esc(u.n)} · ${esc(u.title)}</h3><p class="note">${esc(cfg.d)} · ${esc(cfg.g)} · ${esc(cfg.s)} · ${esc(DB.scenarios[cfg.sc].n)}</p></div>
+ <div class="flex spread wrapline"><div><h3>${esc(u.n)} ${starRank(u,cfg.stars)}★ · ${esc(u.title)}</h3><p class="note">${esc(cfg.d)} · ${esc(cfg.g)} · ${esc(cfg.s)} · ${esc(DB.scenarios[cfg.sc].n)}</p></div>
  <div class="tools">${button('remove',i,'Remove','mini danger')}${button('txt',i,ic('export',15)+' Text','mini')}${button('load',i,'Load picks','mini tint')}</div></div>
  <div class="tools below">${slots.map(y=>{const c=DB.cards[y.id];return `<div class="flex" style="min-width:155px;flex:1">${face(c)}<div><b>${esc(c.n)}</b><div class="dim">${c.r} · ${c.t} · Lv ${y.lv}${y.b?' · Borrow':''}</div></div></div>`}).join('')}</div>
  </section>`}).join('')}</div><div class="small below">Loading pins these picks at your current levels where possible. A changed collection can alter a suggestion.</div>`:'<div class="empty"><h3>No saved decks yet</h3>Choose Save deck in the planner to keep a lineup here.</div>')
@@ -2015,10 +2175,10 @@ function csv(){
 
 function about(){
  openBox('How Padock picks cards',`<p>Pick a trainee and a race. The planner starts with a top aptitude in each category. Select your actual target if several grades tie.</p>
- <h3>1 · Choose your pool</h3><p>All cards and Budget are examples. Budget includes R and SR cards plus non-gacha SSRs, including past rewards. My cards uses only the copies you add. A borrow can fill one slot with any available max-level card. Look for a friend offering it in-game.</p>
+ <h3>1 · Choose your pool</h3><p>All cards and Budget are examples. Budget includes R and SR cards plus non-gacha SSRs, including past rewards. My cards uses only the copies you add. A borrow starts at max level. To try a lower level, open the card and change its stars. Look for a friend offering it in-game.</p>
  <h3>2 · Compare the lineup</h3><p>Recommendations estimate how well a lineup fits your race. The search rewards training bonuses, friendship, priority, early bond, skills matching the race, and scenario links. It balances Speed and Wit with growth rates and distance needs. Longer races give extra weight to stamina and gold recovery. Duplicate skills receive less weight.</p>
  <p>The planner removes the trainee’s own supports, conflicting group members, and scenario restrictions. It cannot guarantee skill activation, event completion, or exact stat targets. Check the course before committing.</p>
- <h3>3 · Read the stats</h3><p>LB means limit break. Four unlocks the maximum level. The stat tables include fixed unique effects once unlocked. Conditional bonuses are described separately. Specialty Priority affects how often a support trains in its specialty.</p>
+ <h3>3 · Read the stats</h3><p>A trainee’s stars set starting stats and the active unique skill. The planner gives a little less weight to stats gained from extra stars. A support’s stars show its limit breaks (LB). Zero means one copy. Four unlocks the maximum level. The stat tables include fixed unique effects once unlocked. Conditional bonuses are described separately. Specialty Priority affects how often a support trains in its specialty.</p>
  <p>Typical ranking assumes 60% uptime at 80 bond, 40% at full bond, three learned speed skills, facility level 3 and 100,000 fans. Advanced options let you ignore these estimates or use peak bonuses. Not every conditional effect is scored.</p>
  <h3>Local data &amp; credits</h3>
  <p>GameTora · ${Catalog.regionName()} · ${UMAS.filter(enabled).length} of ${UMAS.length} trainees and ${CARDS.filter(enabled).length} of ${CARDS.length} supports are currently eligible. Padock checks for updates on launch and every 15 minutes while visible.</p>
@@ -2095,6 +2255,7 @@ document.addEventListener('change',async e=>{
  if(k.startsWith('uma-')){browserFilters[k.slice(4)]=el.value;rosterRows();return}
  if(k==='order'){[flt.sort,flt.dir]=el.value.split(':');flt.dir=+flt.dir;rows(true);return}
  if(k==='pool'&&el.value==='mine')ownedOnly();
+ if(k==='lb')o.cardLB={};
  if(k.startsWith('lb:')){
   const c=DB.cards[k.slice(3)],r=inv[c.id],lb=+el.value;if(!r){if(enabled(c))markOwned(c,{lb,lv:cap(c,lb)});return}
   markOwned(c,{lb,lv:r.lv===cap(c,r.lb)?cap(c,lb):Math.min(r.lv,cap(c,lb))});return
@@ -2122,7 +2283,7 @@ document.addEventListener('click',async e=>{
   case 'database':catalogueInfo();break;
   case 'refresh':await Catalog.update(true);break;
   case 'fit':fitDetails();break;
-  case 'bestRace':Object.assign(o,defaultRace(DB.trainees[o.id]));updatePlan();break;
+  case 'bestRace':Object.assign(o,defaultRace(DB.trainees[o.id],selectedRank(DB.trainees[o.id])));updatePlan();break;
   case 'detailUma':profile(id);break;
   case 'directory':directory();break;
   case 'person':showPerson(id);break;
@@ -2135,15 +2296,17 @@ document.addEventListener('click',async e=>{
   case 'review':deckReview();break;
   case 'focusCard':if(focused===id&&innerWidth>780){cardInfo(id);break}focused=id;rows();if(innerWidth<=780)document.getElementById('focusCard').scrollIntoView({block:'center'});break;
   case 'toggleCard':if(enabled(c)){focused=id;markOwned(c,inv[id]?null:{lb:0,lv:cap(c,0)})}break;
-  case 'setBreak':{let [i,b]=v.split('-').map(Number),card=DB.cards[i];if(enabled(card)){focused=i;const old=inv[i];markOwned(card,{lb:b,lv:old&&old.lv!==cap(card,old.lb)?Math.min(old.lv,cap(card,b)):cap(card,b)})}break}
+  case 'setBreak':{const [i,n]=v.split('-').map(Number);setSupportStars(i,n,modal.contains(el));break}
+  case 'stars':{const [i,n]=v.split('-').map(Number);setOutfitStars(i,n,modal.contains(el));break}
+  case 'resetCardLB':o.cardLB={};plan();break;
   case 'jump':document.querySelector(v==='cards'?'.atrium':'.menuPane').scrollIntoView({behavior:document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});break;
   case 'about':about();break;
   case 'close':modal.close();break;
   case 'choose':traineePicker();break;
-  case 'uma':if(enabled(DB.trainees[id])){Object.assign(o,{id,...defaultRace(DB.trainees[id])});updatePlan()}break;
+  case 'uma':if(enabled(DB.trainees[id])){Object.assign(o,{id,...defaultRace(DB.trainees[id],selectedRank(DB.trainees[id]))});updatePlan()}break;
   case 'trainee':profile();break;
   case 'info':cardInfo(id);break;
-  case 'toggleOwn':if(enabled(c)){focused=id;markOwned(c,inv[id]?null:{lb:0,lv:cap(c,0)})}modal.close();if(page==='plan')plan();break;
+  case 'toggleOwn':if(enabled(c)){focused=id;const n=detail?.id===id?detail.lb:0;markOwned(c,inv[id]?null:{lb:n,lv:cap(c,n)})}modal.close();if(page==='plan')plan();break;
   case 'sort':flt.dir=flt.sort===v?-flt.dir:['name','type'].includes(v)?1:-1;flt.sort=v;rows(true);break;
   case 'pin':{
    const x=res.team.find(y=>y.c.id===id);
@@ -2167,11 +2330,11 @@ document.addEventListener('click',async e=>{
    if(JSON.stringify(next)===JSON.stringify(saved[0])){toast('This deck is already saved.');break}
    saved.unshift(next);persist();nav();toast('Saved to this browser.');break
   }
-  case 'load':o=structuredClone(saved[id].cfg);o.pin=saved[id].slots.map(x=>({id:x.id,b:x.b}));go('plan');break;
+  case 'load':o=structuredClone(saved[id].cfg);if(o.stars)outfitStars[o.id]=starRank(DB.trainees[o.id],o.stars);o.pin=saved[id].slots.map(x=>({id:x.id,b:x.b}));go('plan');break;
   case 'remove':openBox('Remove this saved deck?',`<p>Your owned cards will stay in the collection.</p><div class="tools">${button('close','','Cancel','btn')}${button('confirmRemove',id,'Remove deck','btn danger')}</div>`);break;
   case 'confirmRemove':saved.splice(id,1);persist();go('saved');break;
   case 'txt':{
-   const s=saved[id],p=s.cfg,u=DB.trainees[p.id],lines=[u.n+' ['+u.title+']',p.g+' · '+p.d+' · '+p.s+' · '+DB.scenarios[p.sc].n,'',...s.slots.map((x,j)=>{let c=DB.cards[x.id];return (j+1)+'. '+(x.b?'BORROW · ':'')+c.n+' ['+c.title+'] · '+c.r+' '+c.t+' · '+x.lb+' LB · Lv '+x.lv+'\nhttps://gametora.com/umamusume/supports/'+c.url})];
+   const s=saved[id],p=s.cfg,u=DB.trainees[p.id],lines=[u.n+' '+starRank(u,p.stars)+'★ ['+u.title+']',p.g+' · '+p.d+' · '+p.s+' · '+DB.scenarios[p.sc].n,'',...s.slots.map((x,j)=>{let c=DB.cards[x.id];return (j+1)+'. '+(x.b?'BORROW · ':'')+c.n+' ['+c.title+'] · '+c.r+' '+c.t+' · '+x.lb+' LB · Lv '+x.lv+'\nhttps://gametora.com/umamusume/supports/'+c.url})];
    download('Padock-'+u.url+'.txt',lines.join('\r\n'),'text/plain;charset=utf-8');break
   }
   case 'csv':csv();break;
