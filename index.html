@@ -598,6 +598,18 @@ body:not([data-page]) #main>.panel{margin:12dvh auto;max-width:500px;box-shadow:
 }
 @media(max-height:550px){.fc .supportRating{padding-bottom:2px}.fc .rate{min-height:23px}.fc .starShape{width:17px;height:17px}}
 @media(prefers-reduced-motion:reduce){.starPicker .rate:hover:not(:disabled){transform:none}}
+
+
+.friendRule{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid #ebd498;border-radius:9px;background:linear-gradient(110deg,#fff2c9,#fffaf0);font-size:13px}
+.friendRule strong{display:grid;place-items:center;color:#fff;background:linear-gradient(#ffae31,#ef7b20);border-radius:50%;width:23px;height:23px;text-shadow:0 1px 1px #a7500d}
+.friendRule .mini{margin-left:auto;min-height:27px;padding:4px 9px}
+.friendRule small{font-size:12px}
+[data-theme=night] .friendRule{border-color:#79604a;background:linear-gradient(120deg,#594333,#383447)}
+.slot.loan .cardframe{box-shadow:0 0 0 2px #fff9d6,0 0 0 4px #ffae38,0 3px 7px #64311565}
+.slot.loan .loanmark{font-size:clamp(10px,1.4dvh,14px);top:16%}
+@media(max-height:755px) and (min-width:781px){.friendRule{padding:3px 6px}}
+@media(max-width:880px){.friendRule{gap:5px;font-size:12px}.friendRule .mini{font-size:11px}}
+@media(max-width:445px){.slot.loan .loanmark{left:-4%;font-size:10px;padding:2px 5px}}
 </style>
 </head>
 <body>
@@ -1285,18 +1297,17 @@ function roleValues(o,target=raceTarget(o)){
   Pal:[0,-44],Group:[0,-38]
  };
 }
+const ownMax=5;
 function build(o,inv={}){
  const target=raceTarget(o),role=roleValues(o,target),tr=DB.trainees[o.id],all=[],sky=[],held=[];
  const pool=CARDS.filter(c=>eligible(c,o));
  for(let c of pool){
   const rec=levelFor(c,false,o,inv);
   if(rec)all.push(rankCard(c,rec,false,o,target));
-  if(o.borrow){
-   const loan=levelFor(c,true,o,inv);
-   sky.push(rec&&rec.lb===loan.lb&&rec.lv===loan.lv?{...all.at(-1),b:true}:rankCard(c,loan,true,o,target));
-  }
+  // Guests can come from the whole eligible catalog, including every support type.
+  const loan=levelFor(c,true,o,inv);
+  sky.push(rec&&rec.lb===loan.lb&&rec.lv===loan.lv?{...all.at(-1),b:true}:rankCard(c,loan,true,o,target));
  }
- const ownMax=o.borrow?5:6;
  for(const p of o.pin||[]){
   const x=(p.b?sky:all).find(x=>x.c.id===p.id);
   if(x&&!held.some(a=>same(a.c,x.c))&&(p.b?!held.some(y=>y.b):held.filter(y=>!y.b).length<ownMax))held.push(x);
@@ -1353,11 +1364,12 @@ function build(o,inv={}){
  }
  const own=shortlist(all),friends=shortlist(sky);
  let beam=[start],best=start;
- const better=(x,y)=>x.team.length>y.team.length||(x.team.length===y.team.length&&x.score>y.score);
+ const better=(x,y)=>x.team.length!==y.team.length?x.team.length>y.team.length:
+  x.br!==y.br?x.br:x.score>y.score;
  for(let iter=start.team.length;iter<6;iter++){
   const cand=new Map();
   for(const a of beam){
-   const avail=a.br||!o.borrow?(a.own<ownMax?own:[]):a.own>=ownMax?friends:own.concat(friends);
+   const avail=a.br?(a.own<ownMax?own:[]):a.own>=ownMax?friends:own.concat(friends);
    const key=a.team.map(y=>y.c.id);
    for(const x of avail){
     if(x.c.members.some(i=>a.seen.has(i)))continue;
@@ -1387,7 +1399,7 @@ function build(o,inv={}){
   }
   return z;
  };
- for(const a of beam)if(a.team.length===best.team.length&&finalScore(a)>finalScore(best))best=a;
+ for(const a of beam)if(a.team.length===best.team.length&&a.br===best.br&&finalScore(a)>finalScore(best))best=a;
  // Beam search can miss a viable sparse lineup if one attractive group card
  // blocks several owned cards. Try single characters first in that case.
  if(best.team.length<6){
@@ -1397,7 +1409,7 @@ function build(o,inv={}){
    if((x.c.members.length>1)!==multi||x.c.members.some(i=>candidate.seen.has(i)))continue;
    candidate=insert(candidate,x,pick(candidate,x));
   }
-  if(o.borrow&&!candidate.br){
+  if(!candidate.br){
    let top=null,points=-Infinity;
    for(const x of sky)if(!x.c.members.some(i=>candidate.seen.has(i))){
     const p=pick(candidate,x);if(p>points){top=x;points=p}
@@ -1422,15 +1434,18 @@ function build(o,inv={}){
   }
  }
  let team=best.team.slice();
- // Where all cards are available at cap, mark the key scenario support or top training pick as the loan.
- if(o.pool==='all'&&o.lb===4&&team.every(x=>x.lb===4)&&o.borrow&&!held.some(x=>x.b)&&team.some(y=>y.b)){
-  const candidate=team.filter(x=>!held.includes(x)).sort((a,b)=>b.score-a.score)[0];
-  team=team.map(x=>({...x,b:x===candidate}));
+ // If exclusions leave only the selected cards, reserve an unpinned one as the guest.
+ if(!team.some(x=>x.b)&&sky.length){
+  const possible=team.filter(x=>!held.includes(x)).map(x=>[x,sky.find(g=>g.c.id===x.c.id)]).filter(([,g])=>g);
+  possible.sort(([x,g],[y,h])=>(h.score-y.score)-(g.score-x.score));
+  if(possible.length){const [own,guest]=possible[0];team=team.map(x=>x===own?guest:x)}
  }
  team.sort((x,y)=>Number(x.b)-Number(y.b)||TYPES.indexOf(x.c.t)-TYPES.indexOf(y.c.t)||y.score-x.score);
  const fit={grades:target.grades,note:target.note};
  for(const k of axes)fit[k]=[...new Set(team.flatMap(x=>x.fit[k]))];
- return {team,held,all,sky,hasRecovery,fit};
+ const ordinary=team.filter(x=>!x.b),guest=team.find(x=>x.b)||null;
+ const slots=Array.from({length:ownMax},(_,i)=>ordinary[i]||null).concat(guest);
+ return {team,slots,guest,held,all,sky,hasRecovery,fit};
 }
 
 // Local, data-only import. A missing or invalid inventory never replaces a collection.
@@ -1668,7 +1683,6 @@ function profile(id=o.id){
 function useTrainee(id,overrides={}){
  const t=DB.trainees[id];if(!enabled(t))return;
  Object.assign(o,{id,...defaultRace(t,selectedRank(t))},overrides);
- if(o.pool==='mine'&&!o.borrow&&o.pin.some(y=>y.b))o.pin=o.pin.filter(y=>!y.b);
  go('plan')
 }
 
@@ -1679,7 +1693,7 @@ function paintTheme(){
 }
 function saveTheme(){try{localStorage.setItem('paddock-appearance',document.documentElement.dataset.theme);localStorage.setItem('paddock-motion',document.documentElement.dataset.motion)}catch{}}
 let viewStyle='grid',focused=null;
-function ownedOnly(){Object.assign(o,{pool:'mine',borrow:false,pin:[],exclude:[]})}
+function useCollection(){Object.assign(o,{pool:'mine',borrow:true,pin:[],exclude:[]})}
 const stamps={
  crest:'<path d="M9 7h10v14a6 6 0 0 0 12 0V7h10v15a16 16 0 0 1-32 0z" fill="#ffe170"/><path d="M8 6h12v6H8zm22 0h12v6H30z" fill="#ec9348"/><path d="M14 16v3m22-3v3M16 27l2 2m16-2-2 2" stroke="#9b522e"/><path d="m25 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#f87386"/>',
  plan:'<g transform="rotate(-17 25 24)"><rect x="5" y="5" width="25" height="33" rx="3" fill="#ffb948"/><path d="M9 9h17v16H9z" fill="#fff6b7"/><path d="M10 29h11" stroke="#fff"/></g><g transform="rotate(11 25 26)"><rect x="15" y="6" width="25" height="35" rx="3" fill="#75ceee"/><rect x="18" y="10" width="19" height="20" rx="2" stroke="#3299bd" fill="#cefbff"/><path d="m27 11 3 6 6 1-4 4 1 6-6-3-5 3 1-6-4-4 6-1z" fill="#f88580"/><path d="M20 35h12" stroke="#fff" stroke-width="3"/></g>',
@@ -1717,7 +1731,7 @@ function goals(t){
  <div class="form"><div class="${o.pool==='mine'?'full':'pair full'}">
  ${select('pool',[['all','All cards · preview'],['mine','My collection'],['budget','Budget preview']],o.pool,'Support pool','full')}
  ${o.pool!=='mine'?select('lb',[[4,'4 LB · max'],[3,'3 LB'],[2,'2 LB'],[1,'1 LB'],[0,'0 LB · one copy']],o.lb,'Assumed limit breaks'):''}</div>
- <div class="full">${chk('borrow',o.borrow,'Allow one borrow')}</div>
+ <div class="friendRule full"><strong>6</strong><span>Friend borrow <small>· Any type</small></span>${res.guest?button('swap',res.guest.c.id,'Change '+ic('swap',14),'mini','Change the borrowed card in slot 6'):button('clear','','Clear filters','mini')}</div>
  ${o.pool==='mine'&&!count(inv)?'<p class="note full">Select your owned supports in My Cards.</p>':''}
  ${count(o.cardLB||{})?`<div class="full flex spread"><small>${count(o.cardLB)} custom support preview${count(o.cardLB)>1?'s':''}</small>${button('resetCardLB','','Reset previews','mini')}</div>`:''}
  <div class="pair full callbuttons">${button('nav','library',medal('library')+' My Cards','btn')}${button('rebuild','','Auto Select '+ic('spark',19),'btn strong')}</div>
@@ -1727,9 +1741,9 @@ function goals(t){
 }
 function slot(x,n){
  const c=x.c,p=o.pin.some(y=>y.id===c.id);
- return `<article class="slot ${c.t} ${x.b?'loan':''}" style="--idx:${n}">
+ return `<article data-slot="${n+1}" aria-label="${x.b?'Slot 6 · Friend borrow':'Slot '+(n+1)}" class="slot ${c.t} ${x.b?'loan':''}" style="--idx:${n}">
  ${button('info',c.id,playingCard(c,x.lb,x.lv,true),'ident','View stats for '+c.n+' · '+c.title+' · '+c.r+' '+c.t+' · Lv '+x.lv)}
- ${x.b?'<span class="loanmark">Borrow</span>':''}
+ ${x.b?'<span class="loanmark">6 · Friend</span>':''}
  <div class="slotname">${button('pin',c.id,ic('pin',15),'pin '+(p?'lock':''),p?'Unpin '+c.n:'Pin '+c.n)}
  ${button('info',c.id,esc(c.n),'cardName',c.n+' · '+c.title)}
  ${button('swap',c.id,ic('swap',16),'pin swapBtn','Swap '+c.n)}</div>
@@ -1737,13 +1751,13 @@ function slot(x,n){
 }
 function deckReview(){
  const t=DB.trainees[o.id];
- openBox('Deck Details',`${fitPanel()}${res.team.map(x=>`<div class="rowitem">${face(x.c)}<div class="flexmin"><b>${esc(x.c.n)}</b> ${rarity(x.c)} · Lv ${x.lv}<div class="dim">${reason(x)}</div><div class="dim">${fmt(x.f[1],1)} friendship · ${fmt(x.f[8],8)} training · ${num(x.f[19])} priority</div></div>${button('info',x.c.id,'Details','mini')}</div>`).join('')}${res.team.length?summary(t,res.team):'<p>Choose some eligible supports first.</p>'}`)
+ openBox('Deck Details',`${fitPanel()}${res.team.map(x=>`<div class="rowitem">${face(x.c)}<div class="flexmin"><b>${esc(x.c.n)}</b> ${rarity(x.c)} · Lv ${x.lv}${x.b?' · Slot 6 · Friend':''}<div class="dim">${reason(x)}</div><div class="dim">${fmt(x.f[1],1)} friendship · ${fmt(x.f[8],8)} training · ${num(x.f[19])} priority</div></div>${button('info',x.c.id,'Details','mini')}</div>`).join('')}${res.team.length?summary(t,res.team):'<p>Choose some eligible supports first.</p>'}`)
 }
 function plan(animate=true){
  const scroll=main.querySelector('.deck')?$('.menuPane')?.scrollTop||0:0;
  const t=DB.trainees[o.id];o.stars=selectedRank(t);res=build(o,inv);
  o.pin=res.held.map(x=>({id:x.c.id,b:x.b}));const team=res.team;
- const group=o.pool==='mine'?o.borrow?'Owned + borrow':'My cards only':o.pool==='budget'?'Budget preview':'All cards preview';
+ const group=o.pool==='mine'?'Owned + friend':o.pool==='budget'?'Budget preview':'All cards preview';
  main.innerHTML=`<div class="split">
  <section class="atrium">
  ${headband('Support Deck',`<span class="counter">${group} &nbsp; ${team.length} / 6</span>`)}
@@ -1751,8 +1765,8 @@ function plan(animate=true){
  <div class="flex spread glass grades">${['g','d','s'].map(k=>gradeMark(o[k],res.fit.grades[k])).join('')}${button('fit','','Race fit '+ic('more',14),'mini')}</div>
  ${o.pin.length||o.exclude.length?`<div class="flex wrapline constraints">${button('clear','','Clear pins & exclusions','mini')}${o.exclude.map(i=>DB.cards[i]?button('restore',i,esc(DB.cards[i].n)+' ×','mini','Restore '+DB.cards[i].n):'').join('')}</div>`:''}
  ${watch?`<div class="tip flex spread wrapline"><span>Linked · ${esc(watch.name)} · every 5s</span>${button('unlink','','Unlink','mini')}</div>`:''}
- <div class="deck ${animate?'animate':''}">${team.map(slot).join('')}${Array.from({length:6-team.length},(_,i)=>button(o.pool==='mine'?'nav':'clear','library',ic('plus',34)+'<span>'+(o.pool==='mine'?'Add a card':'Clear filters')+'</span>','openSlot')).join('')}</div>
- <div class="deckNote">${team.length<6?esc((6-team.length)+' open slots. Add eligible supports or change your filters.'):esc(res.fit.note)}</div>
+ <div class="deck ${animate?'animate':''}">${res.slots.map((x,i)=>x?slot(x,i):i===5?button('clear','',ic('Group',28)+'<span>Find a friend card</span>','openSlot','Clear restrictions on the friend slot'):button(o.pool==='mine'?'nav':'clear','library',ic('plus',34)+'<span>'+(o.pool==='mine'?'Add a card':'Clear filters')+'</span>','openSlot','Slot '+(i+1)+' · Add a support')).join('')}</div>
+ <div class="deckNote">${!res.guest?'Clear exclusions or pins to make room for a friend’s support.':team.length<6?esc('Add '+(6-team.length)+' more eligible support'+(team.length===5?'':'s')+' for slots 1–5.'):esc(res.fit.note)}</div>
  </div>
  <div class="shelf"><div class="barActions">
  ${button('review','',ic('plan',19)+' Deck Details','btn')}${button('save','',ic('saved',17)+' Save Deck','btn primary')}
@@ -2004,6 +2018,16 @@ const DEF={id:100101,...defaultRace(DB.trainees[100101]),sc:5,goal:'balanced',lb
 let inv={},saved=[],art=true,o=structuredClone(DEF),page='plan',res,timer,detail,upload,watch=null,watchSignature='',busy=false,lastWatchError='';
 const flt={q:'',t:'',r:'',own:false,sort:'rarity',dir:-1,lb:'mixed',metric:'8'};
 let swapTarget=null;
+function ensureFriendSlot(cfg,slots=[]){
+ // Older Padock saves could contain six personal supports.
+ cfg.borrow=true;
+ for(const list of [slots,cfg.pin||[]]){
+  if(list.length===6&&!list.some(x=>x.b)){
+   const sixth=list[5];sixth.b=true;
+   if(Number.isInteger(sixth.lb))cfg.cardLB={...cfg.cardLB,[sixth.id]:sixth.lb};
+  }
+ }
+}
 function loadLocal(){
  outfitStars={};
 try{
@@ -2011,6 +2035,8 @@ try{
  if(a.cards&&count(a.cards))inv=readInventory(JSON.stringify({format:'Paddock-1',server:DB.region,cards:a.cards}),DB.cards,DB.region).cards;
  saved=Array.isArray(a.saved)?a.saved.filter(s=>s.cfg&&DB.trainees[s.cfg.id]&&s.slots?.every(x=>DB.cards[x.id])):[];
  if(a.cfg&&DB.trainees[a.cfg.id]&&DB.scenarios[a.cfg.sc]&&Array.isArray(a.cfg.pin)&&Array.isArray(a.cfg.exclude))o={...o,...a.cfg};
+ ensureFriendSlot(o);
+ for(const s of saved)ensureFriendSlot(s.cfg,s.slots);
  for(const [id,value] of Object.entries(a.outfitStars||{})){
   const t=DB.trainees[id];if(t&&starRank(t,value)===value)outfitStars[id]=value
  }
@@ -2082,7 +2108,7 @@ function summary(t,team){
  if(weak.length)warns.push('Lower aptitude for '+weak.map(([n,g])=>n+' ('+g+')').join(', ')+'. Consider matching inheritance sparks or an A-rated target.');
  if(o.d==='Long'&&!rec.length&&!res.hasRecovery)warns.push('No matching gold recovery found. Try More stamina & recovery, or borrow a support with a compatible recovery skill.');
  if(o.sc===4&&sum(15)<50)warns.push('Under 50% race bonus. In Trackblazer, try adding a higher race bonus card.');
- if((o.pool!=='mine'||o.borrow||inv[30137])&&o.sc===5&&!team.some(x=>x.c.id===30137))warns.push('Progenitors and Guides helps earn extra Insight Fragments. Consider using your borrow slot for it.');
+ if(o.sc===5&&!team.some(x=>x.c.id===30137))warns.push('Progenitors and Guides helps earn extra Insight Fragments. Consider using your borrow slot for it.');
  if(!team.some(x=>x.c.t==='Speed'))warns.push('No Speed support. Try adding one before your run.');
  return `<div class="panel section below"><div class="flex spread wrapline"><h3>Deck check</h3>${button('about','','How picks work','plain small')}</div>
  <div class="mix">${team.map(x=>`<div class="${x.c.t}"></div>`).join('')}</div>
@@ -2140,8 +2166,8 @@ function swap(id){
  const target=res.team.find(y=>y.c.id===id);if(!target)return;
  swapTarget=target;
  const xs=(target.b?res.sky:res.all).filter(y=>!res.team.some(x=>x!==target&&same(y.c,x.c))&&y.c.id!==id);
- openBox('Swap '+target.c.n,`<p>Pick a replacement for this ${target.b?'borrowed':'support'} slot. The new card is pinned and the other slots are rebalanced.</p>
- <div class="tools"><input class="search" id="swapfind" placeholder="Name or skill" aria-label="Search replacements">${select('swaptype',[['','All types'],...TYPES],target.c.t,'Filter replacement type')}</div><div id="swaps" class="clip"></div>`);
+ openBox(target.b?'Slot 6 · Borrow from a friend':'Swap '+target.c.n,`<p>${target.b?'Choose any support type that a friend offers in the game. This list includes all eligible cards, even ones you don’t own.':'Pick a replacement for this support.'} The new card stays pinned as the deck rebalances.</p>
+ <div class="tools"><input class="search" id="swapfind" placeholder="Name or skill" aria-label="Search replacements">${select('swaptype',[['','All types'],...TYPES],target.b?'':target.c.t,'Filter replacement type')}</div><div id="swaps" class="clip"></div>`);
  function list(){
  const type=$('[data-k=swaptype]').value;
  const choices=xs.filter(y=>(!type||y.c.t===type)&&cardMatches(y.c,$('#swapfind').value));
@@ -2154,7 +2180,7 @@ function renderSaved(){
  const u=DB.trainees[cfg.id];return `<section class="panel section">
  <div class="flex spread wrapline"><div><h3>${esc(u.n)} ${starRank(u,cfg.stars)}★ · ${esc(u.title)}</h3><p class="note">${esc(cfg.d)} · ${esc(cfg.g)} · ${esc(cfg.s)} · ${esc(DB.scenarios[cfg.sc].n)}</p></div>
  <div class="tools">${button('remove',i,'Remove','mini danger')}${button('txt',i,ic('export',15)+' Text','mini')}${button('load',i,'Load picks','mini tint')}</div></div>
- <div class="tools below">${slots.map(y=>{const c=DB.cards[y.id];return `<div class="flex" style="min-width:155px;flex:1">${face(c)}<div><b>${esc(c.n)}</b><div class="dim">${c.r} · ${c.t} · Lv ${y.lv}${y.b?' · Borrow':''}</div></div></div>`}).join('')}</div>
+ <div class="tools below">${slots.map(y=>{const c=DB.cards[y.id];return `<div class="flex" style="min-width:155px;flex:1">${face(c)}<div><b>${esc(c.n)}</b><div class="dim">${c.r} · ${c.t} · Lv ${y.lv}${y.b?' · Slot 6 · Friend':''}</div></div></div>`}).join('')}</div>
  </section>`}).join('')}</div><div class="small below">Loading pins these picks at your current levels where possible. A changed collection can alter a suggestion.</div>`:'<div class="empty"><h3>No saved decks yet</h3>Choose Save deck in the planner to keep a lineup here.</div>')
 }
 function render(a=true){nav();if(page==='plan')plan(a);else if(page==='library')library();else if(page==='trainees')roster();else renderSaved()}
@@ -2175,7 +2201,8 @@ function csv(){
 
 function about(){
  openBox('How Padock picks cards',`<p>Pick a trainee and a race. The planner starts with a top aptitude in each category. Select your actual target if several grades tie.</p>
- <h3>1 · Choose your pool</h3><p>All cards and Budget are examples. Budget includes R and SR cards plus non-gacha SSRs, including past rewards. My cards uses only the copies you add. A borrow starts at max level. To try a lower level, open the card and change its stars. Look for a friend offering it in-game.</p>
+ <h3>1 · Choose your pool</h3><p>All cards and Budget are examples. Budget includes R and SR cards plus non-gacha SSRs, including past rewards. My collection fills slots 1–5 using your own cards at their saved levels.</p>
+ <p>Slot 6 always recommends a support to borrow from a friend. Any support type can fill it. Use Change to match a card your friend offers. Borrowed cards start at max level, and you can adjust their stars separately. Padock can’t see your in-game friends.</p>
  <h3>2 · Compare the lineup</h3><p>Recommendations estimate how well a lineup fits your race. The search rewards training bonuses, friendship, priority, early bond, skills matching the race, and scenario links. It balances Speed and Wit with growth rates and distance needs. Longer races give extra weight to stamina and gold recovery. Duplicate skills receive less weight.</p>
  <p>The planner removes the trainee’s own supports, conflicting group members, and scenario restrictions. It cannot guarantee skill activation, event completion, or exact stat targets. Check the course before committing.</p>
  <h3>3 · Read the stats</h3><p>A trainee’s stars set starting stats and the active unique skill. The planner gives a little less weight to stats gained from extra stars. A support’s stars show its limit breaks (LB). Zero means one copy. Four unlocks the maximum level. The stat tables include fixed unique effects once unlocked. Conditional bonuses are described separately. Specialty Priority affects how often a support trains in its specialty.</p>
@@ -2229,7 +2256,7 @@ async function refreshLink(){
 setInterval(refreshLink,5000);
 function markOwned(c,rec){
  if(watch)detach();
- if(rec&&!count(inv))ownedOnly();
+ if(rec&&!count(inv))useCollection();
  if(rec)inv[c.id]=rec;else delete inv[c.id];persist();nav();rows()
 }
 function resetCollection(){
@@ -2254,7 +2281,7 @@ document.addEventListener('change',async e=>{
  if(k==='server'){serverChange(el.value);return}
  if(k.startsWith('uma-')){browserFilters[k.slice(4)]=el.value;rosterRows();return}
  if(k==='order'){[flt.sort,flt.dir]=el.value.split(':');flt.dir=+flt.dir;rows(true);return}
- if(k==='pool'&&el.value==='mine')ownedOnly();
+ if(k==='pool'&&el.value==='mine')useCollection();
  if(k==='lb')o.cardLB={};
  if(k.startsWith('lb:')){
   const c=DB.cards[k.slice(3)],r=inv[c.id],lb=+el.value;if(!r){if(enabled(c))markOwned(c,{lb,lv:cap(c,lb)});return}
@@ -2269,7 +2296,7 @@ document.addEventListener('change',async e=>{
   return
  }
  if(Object.hasOwn(o,k)){
-  o[k]=k==='borrow'?el.checked:['sc','lb'].includes(k)?+el.value:el.value;
+  o[k]=['sc','lb'].includes(k)?+el.value:el.value;
   plan();if(k==='mode')$('.form details').open=true;$('[data-k="'+k+'"]')?.focus({preventScroll:true})
  }
 });
@@ -2323,7 +2350,7 @@ document.addEventListener('click',async e=>{
   case 'restore':o.exclude=o.exclude.filter(i=>i!==id);plan();break;
   case 'clear':o.pin=[];o.exclude=[];plan();break;
   case 'rebuild':plan();if(innerWidth<=780)window.scrollTo(0,0);toast('Best matches for these settings recalculated.');break;
-  case 'reset':o=structuredClone(DEF);if(count(inv))ownedOnly();plan();break;
+  case 'reset':o=structuredClone(DEF);if(count(inv))useCollection();plan();break;
   case 'save':{
    if(!res.team.length){toast('Add a card first.');break}
    const next={cfg:structuredClone(o),slots:res.team.map(x=>({id:x.c.id,lv:x.lv,lb:x.lb,b:x.b}))};
@@ -2347,10 +2374,10 @@ document.addEventListener('click',async e=>{
    if(!upload)return;
    detach();inv=v==='merge'?{...inv,...upload.data.cards}:upload.data.cards;
    if(v==='link'){watch=upload.handle;watchSignature=upload.stamp}
-   upload=null;ownedOnly();resetCollection();persist();go('plan');toast(count(inv)+' owned supports loaded'+(watch?' · File linked.':'.'));break
+   upload=null;useCollection();resetCollection();persist();go('plan');toast(count(inv)+' owned supports loaded'+(watch?' · File linked.':'.'));break
   }
   case 'unlink':detach();render(false);toast('Stopped refreshing. Your cards are still here.');break;
-  case 'mine':ownedOnly();go('plan');break
+  case 'mine':useCollection();go('plan');break
  }
 });
 modal.addEventListener('close',()=>{upload=null});
