@@ -785,6 +785,37 @@ html:has(#umaViewer:modal){overflow:hidden}
  .whyLead{font-size:12px}
 }
 @media(max-width:370px){.whyJump svg{display:none}#main .sect .plain{padding-inline:6px}}
+
+
+.whyStats{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0;max-width:100%}
+.whyStats .statPill{max-width:100%;padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--accent) 12%,var(--paper));border:1px solid color-mix(in srgb,var(--accent) 48%,var(--paper));font-size:11.5px;font-weight:700;line-height:1.35;color:var(--dark);overflow-wrap:anywhere}
+.whyStats .statPill b{font-weight:850;white-space:nowrap}
+.whyStats .statOther{--accent:#83b405;--dark:#486714}
+.whyTotals{border:1px solid var(--line);background:var(--paper);border-radius:10px;box-shadow:var(--shade);margin:9px 0;padding:10px 11px}
+.whyTotalTitle,.whyDelta>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.whyTotalTitle{font-size:14px;margin:0 0 7px}
+.whyTotalTitle small{font-size:11px}
+.whyGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));text-align:center;gap:4px}
+.whyGrid>div{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:linear-gradient(0deg,transparent,color-mix(in srgb,var(--accent) 10%,transparent))}
+.whyGrid span{display:block;color:white;font-weight:800;font-size:12px;line-height:20px;background:var(--dark)}
+.whyGrid b{display:block;font-size:15px;line-height:20px;margin-top:3px;color:var(--muted)}
+.whyGrid .added{color:var(--dark)}
+.whyGrid small{display:block;color:var(--muted);font-weight:650;font-size:11px;margin:1px 0 5px}
+.whyTotals p,#modal .whyTotals p{margin:7px 0 0;font-weight:550;color:var(--muted);font-size:12px;line-height:1.45}
+.whyFit{border-left:3px solid var(--accent);padding:2px 0 2px 9px}
+.whyText .whyEst{font-size:12px;color:var(--muted)}
+.whyDelta{background:var(--back);border:1px solid var(--line);border-radius:8px;margin-top:8px;padding:7px 10px;font-size:12px}
+.whyDelta>b{display:block;margin:0 0 3px}
+.whyDelta>div{padding:1px 0}
+.whyDelta strong{font-variant-numeric:tabular-nums}
+.whyDelta .more{color:#457706}.whyDelta .less{color:#b84034}
+[data-theme=night] .whyStats .statPill,[data-theme=night] .whyGrid .added{color:color-mix(in srgb,var(--accent) 42%,white)}
+[data-theme=night] .whyDelta .more{color:#bcec8f}[data-theme=night] .whyDelta .less{color:#ffa19e}
+@media(max-width:415px),(min-width:781px) and (max-width:970px){
+ .whyGrid{gap:2px}.whyGrid span{font-size:10px}.whyGrid small{font-size:9px}
+ .whyTotals{padding:8px 6px}.whyStats .statPill{font-size:11px}
+ .whyGrid b{font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -1412,6 +1443,10 @@ function raceTarget(o){
  return {grades,gap,weights,gains,long,med,short,fast,back,front,dirt,safe,note};
 }
 const mean=(a)=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+// The sidebar uses the same level-specific stat values and race weights as Auto Select.
+function statValue(v,i,weight){
+ return (v[3+i]*4.1+v[i+9]*.066)*weight
+}
 function rankCard(c,rec,b,o,target=raceTarget(o)){
  const tr=DB.trainees[o.id],l=rec.lv,f=stats(c,l),v=stats(c,l,o.mode);
  const {long,med,weights:w,gap}=target;
@@ -1438,7 +1473,7 @@ function rankCard(c,rec,b,o,target=raceTarget(o)){
  const hasRec=teach.some(i=>DB.skills[i].k==='Recovery'&&DB.skills[i].r===2);
  const gold=teach.filter(i=>DB.skills[i].r===2);
  const training=v[1]*.49+v[8]*1.05+v[2]*.115+v[19]*.145+v[14]*.31+v[30]*5+v[31]*1.36
-  +w.reduce((s,m,i)=>s+(v[3+i]*4.1+v[i+9]*.066)*m,0)+v[25]*.13+v[26]*.17+v[27]*.17+v[28]*.35
+  +w.reduce((s,m,i)=>s+statValue(v,i,m),0)+v[25]*.13+v[26]*.17+v[27]*.17+v[28]*.35
   +v[32]*.055+v[33]*2;
  const race=v[15]*(o.sc===4?1.4:.29)+v[16]*.029;
  const hints=v[17]*.76+v[18]*.033;
@@ -2019,7 +2054,7 @@ function slot(x,n){
 }
 function deckReview(){
  const t=DB.trainees[o.id];
- openBox('Deck Details',`${fitPanel()}${res.team.map(x=>`<div class="rowitem">${face(x.c)}<div class="flexmin"><b>${esc(x.c.n)}</b> ${rarity(x.c)} · Lv ${x.lv}${x.b?' · Slot 6 · Friend':''}<div class="dim">${reason(x)}</div><div class="dim">${fmt(x.f[1],1)} friendship · ${fmt(x.f[8],8)} training · ${num(x.f[19])} priority</div></div>${button('info',x.c.id,'Details','mini')}</div>`).join('')}${res.team.length?summary(t,res.team):'<p>Choose some eligible supports first.</p>'}`)
+ openBox('Deck Details',`${fitPanel()}${res.team.length?whyStarts(t):''}${res.team.map(x=>`<div class="rowitem">${face(x.c)}<div class="flexmin"><b>${esc(x.c.n)}</b> ${rarity(x.c)} · Lv ${x.lv}${x.b?' · Slot 6 · Friend':''}${whyStatBadges(x,true)}<div class="dim">${reason(x)}</div><div class="dim">${fmt(x.f[1],1)} friendship · ${fmt(x.f[8],8)} training · ${num(x.f[19])} priority</div></div>${button('info',x.c.id,'Details','mini')}</div>`).join('')}${res.team.length?summary(t,res.team):'<p>Choose some eligible supports first.</p>'}`)
 }
 function plan(animate=true){
  const scroll=main.querySelector('.deck')?$('.menuPane')?.scrollTop||0:0;
@@ -2348,6 +2383,111 @@ function openTraineeViewer(id,hero){
  else start3d()
 }
 
+// Direct bonuses apply in training. Initial stats are added once at career start.
+// Use fixed effects for totals and swaps, including any unlocked fixed unique perks.
+const whyTypes=TYPES.slice(0,5);
+function whyStatBadges(x,onlyStats=false){
+ const f=x.f,items=[];
+ const badge=(type,label,v,unit='')=>`<span class="statPill ${type}">${esc(label)} <b>+${num(v)}${unit}</b></span>`;
+ for(const start of [false,true])whyTypes.forEach((type,i)=>{
+  const value=f[i+(start?9:3)];
+  if(value>0)items.push(badge(type,start?'Initial '+type:type+' Bonus',value))
+ });
+ if(!items.length&&onlyStats)return '';
+ if(!items.length){
+  for(const [k,label] of [[8,'Training Effectiveness'],[1,'Friendship Bonus'],[14,'Starting bond'],[19,'Specialty Priority'],[28,'Energy Cost Reduction'],[15,'Race Bonus'],[2,'Mood Effect'],[30,'Skill Point Bonus']]){
+   if(f[k]>0)items.push(badge('statOther',label,f[k],DB.effects[k][1]));
+   if(items.length>=2)break
+  }
+ }
+ return `<span class="whyStats">${items.join('')||'<span class="statPill statOther">No fixed stat bonus at this level</span>'}</span>`
+}
+
+function whyStarts(t){
+ const rank=starRank(t,o.stars),base=t.stars[rank];
+ const cells=whyTypes.map((type,i)=>{
+  const add=res.team.reduce((n,x)=>n+x.f[9+i],0);
+  return `<div class="${type}"><span>${type}</span><b class="${add?'added':''}">+${num(add)}</b><small>${base[i]} → ${num(base[i]+add)}</small></div>`
+ }).join('');
+ return `<section class="whyTotals"><div class="whyTotalTitle"><b>Starting stats</b><small>${rank}★ + ${res.team.length} support${res.team.length===1?'':'s'}</small></div>
+ <div class="whyGrid">${cells}</div>
+ <p>Only fixed starting bonuses are added here. Training bonuses apply when you train together.</p></section>`
+}
+
+function whyStatFocus(x,target){
+ return whyTypes.map((_,i)=>i).filter(i=>x.f[3+i]||x.f[9+i]).sort((a,b)=>
+  statValue(x.v,b,target.weights[b])-statValue(x.v,a,target.weights[a]))[0]
+}
+
+function whyFit(x,t,target){
+ const f=x.f,base=t.stars[starRank(t,o.stars)];
+ const i=whyStatFocus(x,target),type=whyTypes[i],lines=[];
+ if(i!=null){
+  if(f[9+i]){
+   const total=base[i]+res.team.reduce((s,y)=>s+y.f[9+i],0);
+   lines.push('With this card, '+t.n+' starts with '+num(total)+' '+type+' instead of '+num(total-f[i+9])+'.')
+  }
+  const purpose=[
+   target.gap.d?'Speed gets extra weight for '+o.d+' aptitude '+res.fit.grades.d+'.':
+    'Speed helps '+t.n+' sustain pace over '+({Sprint:'a sprint',Mile:'a mile',Medium:'a medium distance',Long:'a long distance'})[o.d]+'.',
+   target.long||target.safe?'Extra Stamina helps preserve energy for the final spurt.':
+    target.med?'Medium races give Stamina more weight than sprints and miles.':'This race puts less weight on Stamina than a longer race would.',
+   target.dirt?'Dirt raises the priority of Power for acceleration.':target.back?'Power helps a '+o.s+' accelerate from the back.':
+    target.fast?'Power gets extra weight for quick acceleration in short races.':'Power supports acceleration alongside Speed training.',
+   target.fast?'Guts gets more weight on short courses for the finish.':'Guts supports the finish, but has lower priority over this distance.',
+   target.front?'Wit gets extra weight for Front Runners.':target.gap.s?'Your '+o.s+' aptitude makes Wit a higher priority.':'Wit supports consistent skill activation for a '+o.s+'.'
+  ][i];
+  lines.push(purpose);
+  if(f[3+i])lines.push(t.growth[i]?'The +'+num(f[3+i])+' '+type+' Bonus complements '+t.n+'’s '+t.growth[i]+'% growth in that stat.':
+   'The +'+num(f[3+i])+' '+type+' Bonus helps in training because '+t.n+' has no natural '+type+' growth bonus.');
+ }else{
+  if(f[8])lines.push('Training Effectiveness boosts the stats you gain whenever you train with this card.');
+  else if(f[1])lines.push('Its Friendship Bonus boosts stat gains once friendship training is available.');
+  else if(f[14])lines.push('Its starting bond brings you closer to friendship training.');
+  else if(f[28])lines.push('Lower energy costs can leave room for more training sessions.');
+  else lines.push('This level has no fixed starting or training stat bonus.');
+ }
+ return lines.join(' ')
+}
+
+function whyConditional(x){
+ const perk=x.c.special;
+ if(!perk||x.lv<x.c.u||o.mode==='base')return '';
+ const min=perk.minTypes??({30085:5,30088:4})[x.c.id];
+ if(min&&perk.max?.[8]){
+  const types=new Set(res.team.map(y=>y.c.t)).size;
+  return types+' of '+min+' required types. '+(types>=min?'The deck unlocks +'+num(perk.max[8])+'% Training Effectiveness.':'The deck misses the extra Training Effectiveness.')
+ }
+ const effects=[3,4,5,6,7,8,1,2,19,14,30].filter(k=>x.v[k]!==x.f[k]&&DB.effects[k]);
+ if(!effects.length)return '';
+ const actual=effects.map(k=>DB.effects[k][0]+' '+num(x.f[k])+DB.effects[k][1]+' → '+num(x.v[k])+DB.effects[k][1]).join(', ');
+ return (o.mode==='max'?'At maximum perk strength':'With estimated perk uptime')+', the planner uses '+actual+'.'
+}
+
+function whyDelta(x,target){
+ const alt=res.comparisons.get(x.c.id)?.alt;
+ if(!alt)return '';
+ const changes=[];
+ for(const [i,type] of whyTypes.entries()){
+  for(const [k,name,weight] of [[i+3,type+' Bonus',4.1],[i+9,'Initial '+type,.066]]){
+   const diff=alt.f[k]-x.f[k];
+   if(diff)changes.push({k,name,diff,weight:Math.abs(diff)*weight*target.weights[i]})
+  }
+ }
+ if(!changes.length){
+  for(const [k,weight] of [[8,1.05],[1,.49],[19,.145],[14,.31],[2,.115]]){
+   const diff=alt.f[k]-x.f[k];
+   if(diff)changes.push({k,name:DB.effects[k][0],diff,weight:Math.abs(diff)*weight})
+  }
+ }
+ if(!changes.length)return '';
+ changes.sort((a,b)=>b.weight-a.weight);
+ return `<div class="whyDelta"><b>Swap to ${esc(alt.c.n)} · ${alt.c.r} ${alt.c.t} · Lv ${alt.lv}</b>${changes.map(({k,name,diff})=>{
+  const unit=DB.effects[k][1];
+  return `<div><span>${esc(name)}</span><strong class="${diff>0?'more':'less'}">${num(x.f[k])}${unit} → ${num(alt.f[k])}${unit}</strong></div>`
+ }).join('')}</div>`
+}
+
 function whyRole(x,t,target,others){
  const type=x.c.t, peers=others.filter(y=>y.c.t===type),sc=DB.scenarios[o.sc].n;
  if(o.sc===5&&x.c.id===30137)return 'Helps you collect extra Insight Fragments in Grandmasters.';
@@ -2358,6 +2498,13 @@ function whyRole(x,t,target,others){
   return 'Adds '+num(x.f[15])+'% Race Bonus toward the planner’s 50% target in '+sc+'.';
  if(x.hasRec&&!res.hasRecovery&&!others.some(y=>y.hasRec)&&(target.long||target.med||target.safe))
   return 'Your only support offering a compatible gold recovery skill for this race.';
+ const focus=whyStatFocus(x,target),stat=whyTypes[focus];
+ if(focus!=null&&o.goal!=='skills'&&(o.goal==='stats'||res.comparisons?.get(x.c.id)?.factor==='training'||x.f[3+focus]>0&&stat!==type)){
+  if(x.f[9+focus]&&x.f[3+focus])return 'Boosts '+stat+' at career start and again when you train together.';
+  if(x.f[3+focus]&&stat!==type)return 'Fills a '+type+' slot while also boosting '+stat+' in training.';
+  if(x.f[9+focus])return 'Gives '+t.n+' a head start in '+stat+' before the first training session.';
+  if(others.length&&others.every(y=>y.f[3+focus]<x.f[3+focus]))return 'Provides the largest fixed '+stat+' Bonus in this deck.'
+ }
  const unique=x.weighted.find(([id])=>skillAxes(id,o).length&&!t.skills.includes(id)&&!others.some(y=>y.skills.some(([k])=>id===k)));
  if(unique&&others.length&&(o.goal==='skills'||!peers.length||res.team.indexOf(x)<res.team.indexOf(peers[0]))){
   const id=unique[0],match=skillAxes(id,o).map(k=>o[k]).join(' and ');
@@ -2414,7 +2561,7 @@ function whyEffect(x){
   [f[15]*(o.sc===4?1.4:.29),num(f[15])+'% Race Bonus'],
   [f[28]*.35,num(f[28])+'% Energy Cost Reduction'],
   [f[31]*1.36,'+'+num(f[31])+' Wit Friendship Recovery'],
-  ...TYPES.slice(0,5).map((type,i)=>[f[i+3]*4.1,'+'+num(f[i+3])+' '+type+' Bonus'])
+  [f[2]*.115,num(f[2])+'% Mood Effect']
  ].filter(([v])=>v>0).sort((a,b)=>b[0]-a[0]);
  if(!values.length)return x.c.u&&x.lv<x.c.u?'The unique perk unlocks at level '+x.c.u+'.':'The planner uses this card’s level and available skills.';
  return 'At level '+x.lv+' it gives '+values.slice(0,2).map(v=>v[1]).join(' and ')+'.'
@@ -2461,16 +2608,19 @@ function whyPanel(t,opened){
  const rows=res.slots.map((x,i)=>{
   if(!x)return '';
   const c=x.c,others=res.team.filter(y=>y!==x),pinned=res.held.includes(x);
-  const lead=whyRole(x,t,target,others);
+  const lead=whyRole(x,t,target,others),conditional=whyConditional(x);
   const compare=pinned?'You pinned this card, so Auto Select keeps it while it remains eligible.':whyAlternative(x);
   return `<details class="whyRow ${c.t}${x.b?' whyBorrowed':''}" data-why-slot="${i+1}" data-card="${c.id}" ${opened.has(c.id)?'open':''}>
    <summary><span class="whyNumber" aria-label="Slot ${i+1}">${i+1}</span>${face(c)}
    <span class="whyCopy"><span class="whyName">${esc(c.n)} ${pinned?'<span class="whyPin">Pinned</span>':''}</span>
-    <span class="whyMeta">${x.b?'Friend · ':''}${esc(c.t)} · ${c.r} · ${x.lb} LB</span>
+    <span class="whyMeta">${x.b?'Friend · ':''}${esc(c.t)} · ${c.r} · Lv ${x.lv} · ${x.lb} LB</span>
+    ${whyStatBadges(x)}
     <span class="whyLead">${esc(lead)}</span></span>${ic('more',16)}</summary>
-   <div class="whyText"><p>${esc(whyPlace(x,i))}</p>
+   <div class="whyText"><p class="whyFit">${esc(whyFit(x,t,target))}</p>
+    ${conditional?'<p class="whyEst">'+esc(conditional)+'</p>':''}
+    <p>${esc(whyPlace(x,i))}</p>
     <p>${esc(whyEffect(x))}</p><p>${esc(whySkill(x,t,target,others))}</p>
-    <p class="whyCompare">${esc(compare)}</p>
+    <p class="whyCompare">${esc(compare)}</p>${whyDelta(x,target)}
     <div class="whyActions">${button('info',c.id,'Card details','mini') }${button('swap',c.id,ic('swap',14)+' Swap','mini')}</div>
    </div>
   </details>`
@@ -2480,6 +2630,7 @@ function whyPanel(t,opened){
   ${sectionTitle('Why these cards?',button('whyBack','','Settings ↑','plain small'))}
   <div class="whyIntro"><strong>${esc(t.n)} · ${esc([o.g,o.d,o.s].join(' · '))}</strong>
   <p>${order}</p>${axes.some(k=>target.gap[k])?`<p>${esc(target.note)}</p>`:''}</div>
+  ${res.team.length?whyStarts(t):''}
   ${rows||'<p class="note">Add an eligible support to see its role here.</p>'}
  </section>`
 }
@@ -2745,7 +2896,7 @@ function swap(id){
  function list(){
  const type=$('[data-k=swaptype]').value;
  const choices=xs.filter(y=>(!type||y.c.t===type)&&cardMatches(y.c,$('#swapfind').value));
- $('#swaps').innerHTML=choices.map(x=>`<div class="rowitem">${face(x.c)}<div class="flexmin"><b>${esc(x.c.n)}</b> ${rarity(x.c)}<div class="dim">${x.c.t} · ${esc(x.c.title)} · Lv ${x.lv}</div><small>${fmt(x.f[1],1)} friendship · ${fmt(x.f[8],8)} training · ${x.f[19]} priority</small></div>${button('take',x.c.id,'Select','mini tint')}</div>`).join('')||'<p>No eligible replacements. Try All types.</p>';
+ $('#swaps').innerHTML=choices.map(x=>`<div class="rowitem">${face(x.c)}<div class="flexmin"><b>${esc(x.c.n)}</b> ${rarity(x.c)}<div class="dim">${x.c.t} · ${esc(x.c.title)} · Lv ${x.lv}</div>${whyStatBadges(x,true)}<small>${fmt(x.f[1],1)} friendship · ${fmt(x.f[8],8)} training · ${x.f[19]} priority</small></div>${button('take',x.c.id,'Select','mini tint')}</div>`).join('')||'<p>No eligible replacements. Try All types.</p>';
  }list();$('#swapfind').oninput=list;$('[data-k=swaptype]').onchange=list;
 }
 function renderSaved(){
