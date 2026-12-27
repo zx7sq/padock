@@ -651,9 +651,9 @@ body:not([data-page]) #main>.panel{margin:12dvh auto;max-width:500px;box-shadow:
 .mini.viewModel svg{color:var(--violet);transition:transform .2s}
 .mini.viewModel:hover svg{transform:rotate(-13deg) scale(1.1)}
 .tile .spread:has(.viewModel){gap:6px;flex-wrap:wrap}
-html:has(#umaViewer[open]){overflow:hidden}
+html:has(#umaViewer:modal){overflow:hidden}
 #umaViewer{width:min(1280px,96vw);height:min(980px,94vh);height:min(980px,94dvh);max-height:100dvh;max-width:100vw;overflow:hidden;overscroll-behavior:contain;background:var(--paper)}
-#umaViewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#umaViewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 #umaViewer::backdrop{background:#17152fde;backdrop-filter:blur(5px)}
 .uvBar,.uvWho,.uvSwitch,.uvSource{display:flex;align-items:center}
 .uvBar{position:relative;z-index:1;gap:19px;padding:9px 16px;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 1px 5px #2a213421}
@@ -691,41 +691,55 @@ html:has(#umaViewer[open]){overflow:hidden}
 .uvBase{gap:7px;text-align:center;padding:12px 16px 18px;font-size:13px}
 .uvBase [role=status]:empty{display:none}
 .uvBase .btn{min-width:182px}
-@media(max-width:940px){
- .uvLabel{flex-direction:column;align-items:flex-start;gap:2px}
- .uvLabel h2,.uvLabel span,.uvBar select{max-width:100%}
- .uvLabel h2{font-size:16px}
- .uvBar select{font-size:12px;min-height:24px;padding:1px 15px 1px 4px}
- .uvBar{gap:12px;padding:8px 10px}
-}
-@media(max-width:680px),(max-height:540px){
- #umaViewer{width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;border:0;border-radius:0}
- .uvBar{gap:9px;padding:6px 10px}
- .uvWho{gap:6px}
- .uvBar .face{width:39px;height:39px}
- .uvSwitch .mini{padding:4px 8px;font-size:12px;gap:4px}
- .uvSource{font-size:12px}
-}
-@media(max-width:550px){
+
+#umaViewer{container-type:inline-size;width:min(620px,95vw,100dvh);height:min(838px,93dvh);border-radius:15px}
+#umaViewer.uvInline:not(:modal){position:relative;inset:auto;width:100%;max-width:100%;margin:0;height:clamp(465px,63dvh,600px);box-shadow:var(--shade);border:1px solid var(--line);border-radius:12px}
+.hero:has(+ #umaViewer[open]){display:none}
+#umaViewer:modal .uvExpand{display:none}
+#umaViewer .uvStage iframe{left:50%;right:auto;bottom:auto;transform-origin:50% 0;max-width:none;max-height:none;border:0}
+.uvTools{display:flex;align-items:center;justify-content:flex-end;gap:7px;padding:7px 11px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;line-height:1.27;background:var(--paper)}
+.uvTools span{margin-right:auto}
+.uvTools .mini{flex-shrink:0;min-height:30px;padding:3px 9px;gap:5px}
+.uvTools .uvExpand{width:31px;padding:3px 6px}
+.uvLabel{flex-direction:column;align-items:flex-start;gap:2px}
+.uvLabel h2,.uvLabel span,.uvBar select{max-width:100%}
+.uvLabel h2{font-size:16px}
+.uvBar select{font-size:12px;min-height:24px;padding:1px 15px 1px 4px}
+.uvBar{gap:12px;padding:8px 10px}
+.uvSource{font-size:12px}
+.uvSwitch .mini{padding:4px 9px;font-size:12px;gap:4px}
+@container (max-width:545px){
  .uvBar{display:grid;grid-template-columns:minmax(0,1fr) auto 34px;gap:6px 10px;padding:7px 10px}
- .uvWho{grid-column:1/3}
+ .uvWho{grid-column:1/3;gap:8px}
+ .uvBar .face{width:39px;height:39px}
  .uvSwitch{grid-column:1;grid-row:2;justify-self:start}
- .uvSource{grid-column:2/4;grid-row:2;justify-self:end;padding:0 4px}
+ .uvSource{grid-column:2/4;grid-row:2;justify-self:end;padding:0 3px}
  .uvBar .uvClose{grid-column:3;grid-row:1}
  .uvLabel h2{font-size:15px}
  .uvSwitch .mini{min-height:28px;padding:3px 10px}
+ .uvTools{font-size:11px}
 }
-@media(max-height:470px){
- .uvBar{display:flex;padding:3px 8px}
- .uvThumb,.uvSwitch svg,.uvLabel span{display:none}
- .uvSwitch .mini{padding-inline:7px}
- .uvBar .uvLabel h2{font-size:13px}
+@container(max-width:365px){
+ .uvSwitch .mini{padding-inline:6px}
+ .uvTools .mini{padding-inline:6px}
+ .uvLoading .face,.uvFallback .face{width:100px;height:100px}
+}
+@media(max-width:780px){
+ #umaViewer.uvInline:not(:modal){scroll-margin-bottom:82px;height:clamp(403px,64dvh,550px)}
+}
+@media(max-width:650px){
+ #umaViewer:modal{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0}
+}
+@media(max-height:490px){
+ #umaViewer:modal{width:min(94vw,530px);height:98dvh}
+ #umaViewer:modal .uvBar{display:flex;padding:3px 8px}
+ #umaViewer:modal :is(.uvThumb,.uvSwitch svg,.uvLabel span,.uvTools span){display:none}
+ #umaViewer:modal .uvSwitch .mini{padding-inline:7px}
+ #umaViewer:modal .uvBar .uvLabel h2{font-size:13px}
+ #umaViewer:modal .uvTools{position:absolute;bottom:0;right:0;background:none;border:0}
  .uvBase{padding-block:4px}
 }
-@media(max-width:370px){
- .umaOptions .mini{gap:4px;padding-inline:7px}
- .uvSwitch .mini{padding-inline:6px}
-}
+@media(max-width:370px){.umaOptions .mini{gap:4px;padding-inline:7px}}
 @media(prefers-reduced-motion:reduce){.uvLoading i:after,.uvRender{animation:none}.uvStage iframe{transition:none}}
 </style>
 </head>
@@ -2104,12 +2118,28 @@ function cleistaLink(t){
  return 'https://uma.cleista.cc/#'+hash
 }
 
-function openTraineeViewer(id){
+// Use the compact viewer layout to frame the live character in the available space.
+// Only size the cross-origin viewport. The scene stays on the provider's site.
+function sizeScene(stage,frame){
+ const w=stage.clientWidth,h=stage.clientHeight;
+ if(!w||!h)return;
+ const scale=Math.min(1.25,h/552);
+ const width=Math.min(890,Math.max(390,Math.ceil(w/scale)));
+ frame.style.width=width+'px';
+ frame.style.height=Math.ceil(h/scale+238)+'px';
+ frame.style.top=(-108*scale)+'px';
+ frame.style.transform='translateX(-50%) scale('+scale+')'
+}
+function openTraineeViewer(id,hero){
  const initial=DB.trainees[id];
- if(!initial||$('#umaViewer'))return;
+ if(!initial)return;
+ const current=$('#umaViewer');
+ if(current?.matches(':modal'))return;
+ if(current){current.close();current.remove()}
  const outfits=UMAS.filter(x=>x.cid===initial.cid);
  const box=document.createElement('dialog');
  box.id='umaViewer';
+ box.setAttribute('closedby','closerequest');
  box.setAttribute('aria-labelledby','uvName');
  box.innerHTML=`<div class="uvBar">
   <div class="uvWho"><div class="uvThumb"></div><div class="uvLabel"><h2 id="uvName">${esc(initial.n)}</h2>
@@ -2120,14 +2150,27 @@ function openTraineeViewer(id){
   </div>
   <a class="uvSource" target="_blank" rel="noopener noreferrer"></a>
   <button type="button" class="icon uvClose" aria-label="Close viewer" autofocus>${ic('closer',18)}</button>
- </div><div class="uvStage"></div>`;
- document.body.append(box);
+ </div><div class="uvStage"></div>
+ <div class="uvTools">
+  <span>Drag the background to rotate · Scroll or pinch to zoom</span>
+  <button type="button" class="mini uvReset">${ic('reset',15)} Reset</button>
+  ${hero?`<button type="button" class="mini uvExpand" aria-label="Enlarge 3D view" title="Enlarge 3D view"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>`:''}
+ </div>`;
+ if(hero){box.classList.add('uvInline');hero.after(box)}
+ else document.body.append(box);
  const stage=box.querySelector('.uvStage'),source=box.querySelector('.uvSource'),selectOutfit=box.querySelector('select');
  let t=initial,mode,timeout,checkedGraphics=false;
+ const resize=new ResizeObserver(()=>{
+  if(!box.isConnected){resize.disconnect();clearTimeout(timeout);return}
+  const frame=stage.querySelector('iframe');
+  if(frame)sizeScene(stage,frame)
+ });
+ resize.observe(stage);
  function show(next,reason=''){
   clearTimeout(timeout);
   stage.replaceChildren(); // Detach the previous viewer, including its WebGL surface.
   const remote=next==='model';
+  box.querySelector('.uvTools').hidden=!remote;
   mode=next;
   box.querySelector('.uvThumb').innerHTML=face(t,true);
   for(const b of box.querySelectorAll('[data-mode]')){
@@ -2136,7 +2179,7 @@ function openTraineeViewer(id){
    b.setAttribute('aria-pressed',String(chosen))
   }
   source.href=remote?cleistaLink(t):'https://gametora.com/umamusume/characters/'+t.url+'#:~:text=Gallery';
-  source.innerHTML=(remote?'Cleista':'GameTora')+ic('outside',15);
+  source.innerHTML=(remote?'3D by Cleista':'GameTora')+ic('outside',13);
   source.title=remote?'Open this 3D view in a new tab':'Open the outfit gallery in a new tab';
   stage.setAttribute('data-mode',mode);
   if(!remote){
@@ -2154,11 +2197,12 @@ function openTraineeViewer(id){
    }
    return
   }
-  stage.innerHTML=`<div class="uvLoading" role="status">${face(t,true)}<b>Opening ${esc(t.n)} in 3D…</b><span>Drag to rotate · Scroll or pinch to zoom</span><i></i></div>`;
+  stage.innerHTML=`<div class="uvLoading" role="status">${face(t,true)}<b>Opening ${esc(t.n)} in 3D…</b><span>Drag the background to rotate · Scroll or pinch to zoom</span><i></i></div>`;
   const frame=document.createElement('iframe');
   frame.title=t.n+' · '+t.title+' – 3D viewer by Cleista';
   frame.setAttribute('sandbox','allow-scripts allow-same-origin');
-  frame.setAttribute('allow',"fullscreen; autoplay 'none'");
+  frame.setAttribute('allow',"autoplay 'none'");
+  frame.tabIndex=-1;
   frame.referrerPolicy='no-referrer';
   frame.src=cleistaLink(t);
   const fallback=()=>{
@@ -2172,6 +2216,7 @@ function openTraineeViewer(id){
    stage.querySelector('.uvLoading')?.remove();
    frame.classList.add('ready')
   };
+  sizeScene(stage,frame);
   stage.append(frame)
  }
  function start3d(){
@@ -2193,14 +2238,28 @@ function openTraineeViewer(id){
   const pick=outfits.find(x=>x.id===+selectOutfit.value);
   if(pick){t=pick;mode==='model'?start3d():show('portrait')}
  };
+ box.querySelector('.uvReset').onclick=()=>start3d();
  box.querySelector('.uvClose').onclick=()=>box.close();
+ if(hero)box.querySelector('.uvExpand').onclick=()=>{box.close();box.showModal()};
  box.addEventListener('click',e=>{
   if(e.target!==box)return;
   const r=box.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)box.close()
  });
- box.addEventListener('close',()=>{clearTimeout(timeout);box.remove()},{once:true});
- box.showModal();
+ box.addEventListener('close',()=>{
+  if(box.open)return;
+  clearTimeout(timeout);resize.disconnect();box.remove();
+  if(hero?.isConnected)hero.querySelector('.viewModel')?.focus({preventScroll:true})
+ });
+ if(hero){
+  box.show();
+  requestAnimationFrame(()=>{
+   if(!box.isConnected||box.matches(':modal'))return;
+   const rect=box.getBoundingClientRect();
+   const safe=innerWidth<=780?82:10;
+   if(rect.top<8||rect.bottom>innerHeight-safe)box.scrollIntoView({block:'center',behavior:'instant'})
+  })
+ }else box.showModal();
  if(navigator.connection?.saveData||!art)show('portrait','3D loads extra data from Cleista.');
  else start3d()
 }
@@ -2498,7 +2557,7 @@ function about(){
  <h3>Local data &amp; credits</h3>
  <p>GameTora · ${Catalog.regionName()} · ${UMAS.filter(enabled).length} of ${UMAS.length} trainees and ${CARDS.filter(enabled).length} of ${CARDS.length} supports are currently eligible. Padock checks for updates on launch and every 15 minutes while visible.</p>
  <p>Collections and plans stay in this browser. GameTora serves the character icons and portraits online and receives image requests for their IDs. You can switch images off. Padock is an unofficial fan tool. Umamusume art and names belong to Cygames.</p>
- <h3>3D viewer</h3><p>Choose 3D to open <a href="https://uma.cleista.cc/" target="_blank" rel="noreferrer">Cleista’s viewer ↗</a> with the trainee and outfit IDs. Drag to rotate and scroll or pinch to zoom. Previewing other outfits leaves your deck unchanged.</p>
+ <h3>3D viewer</h3><p>Choose 3D to see the trainee inside Padock. <a href="https://uma.cleista.cc/" target="_blank" rel="noreferrer">Cleista ↗</a> serves the live scene using the trainee and outfit IDs. Drag the background to rotate. Drag the character to move her. Scroll or pinch to zoom. Previewing other outfits leaves your deck unchanged.</p>
  <p>3D requires internet access and WebGL. Cleista controls model availability and your browser handles caching. Switch to Portrait to stop the 3D viewer and see a lighter GameTora image.</p>
  <div class="below">${chk('animations',document.documentElement.dataset.motion!=='off','Enable animations when allowed by device settings')}</div>
  <div class="below">${chk('art',art,'Show GameTora portraits online')}</div>
@@ -2602,7 +2661,7 @@ document.addEventListener('click',async e=>{
   case 'fit':fitDetails();break;
   case 'bestRace':Object.assign(o,defaultRace(DB.trainees[o.id],selectedRank(DB.trainees[o.id])));updatePlan();break;
   case 'detailUma':profile(id);break;
-  case 'viewModel':openTraineeViewer(id);break;
+  case 'viewModel':openTraineeViewer(id,el.closest('.hero'));break;
   case 'directory':directory();break;
   case 'person':showPerson(id);break;
   case 'resetRoster':Object.assign(browserFilters,{q:'',d:'',g:'',s:'',sort:'name'});roster();break;
