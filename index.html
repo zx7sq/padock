@@ -540,6 +540,36 @@ input[type="checkbox"]{box-shadow:none}
 progress{accent-color:#85bf05}
 body:not([data-page]) #main>.panel{margin:12dvh auto;max-width:500px;box-shadow:0 4px 12px #49301b1a}
 
+
+/* Ranked support replacements */
+.swapFilters.tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px}
+.swapFilters .search{min-width:0;width:100%}
+.swapOrder,.swapOrder strong,.swapName{display:flex;align-items:center;gap:6px}
+.swapOrder{justify-content:space-between;gap:10px;margin-top:14px;font-size:12px;color:var(--muted)}
+.swapOrder strong{font-size:13px;color:var(--violet)}
+#swaps{margin-top:7px;overscroll-behavior:contain;scrollbar-width:thin}
+#swaps .swapChoice{display:grid;grid-template-columns:38px auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 8px 10px 4px;overflow-wrap:anywhere}
+.swapName{flex-wrap:wrap;gap:4px 7px;line-height:1.3}
+.swapChoice .dim,.swapChoice small{font-size:12px;line-height:1.35}
+.swapChoice small{display:block;margin-top:3px}
+.swapRank{font-size:13px;font-variant-numeric:tabular-nums;font-weight:800;line-height:25px;color:var(--muted);text-align:center;border-radius:20px}
+#swaps .swapChoice:first-child{background:linear-gradient(115deg,#a5d71a22,#a5d71a08),var(--paper);border:1px solid var(--actionedge);border-radius:10px;box-shadow:inset 3px 0 0 var(--actionedge);padding-left:6px}
+.swapChoice:first-child .swapRank{background:linear-gradient(#ffe781,#ffc244);color:#724014;border:1px solid #dc9c27;text-shadow:0 1px #fff9}
+.bestSwap{border-radius:5px;background:#608c0b;color:white;font-size:11px;padding:2px 6px;font-weight:750}
+.swapChoice .mini{min-height:34px}
+@media(max-width:540px){
+ #swaps .swapChoice{grid-template-columns:39px minmax(0,1fr) auto;gap:3px 8px;padding:10px 4px}
+ .swapChoice .face{grid-column:1;grid-row:1;align-self:end;width:36px;height:36px;justify-self:center}
+ .swapChoice .swapRank{grid-column:1;grid-row:2;align-self:start;line-height:20px;font-size:12px}
+ .swapChoice .flexmin{grid-column:2;grid-row:1/3}
+ .swapChoice .mini{grid-column:3;grid-row:1/3;padding:4px 8px;font-size:12px}
+ .swapName{font-size:13px}
+ .swapChoice .dim,.swapChoice small{font-size:11px}
+ .swapFilters.tools{gap:6px}
+ .swapFilters select{padding-inline:6px;font-size:12px;max-width:105px}
+ .swapOrder{font-size:11px}
+}
+
 .starPicker{display:inline-flex;align-items:center;gap:0;flex:0 0 auto;white-space:nowrap;vertical-align:middle;padding:2px 5px;background:#fffaf0cf;border:1px solid #decd9f;border-radius:24px;box-shadow:0 1px 2px #5e441719,inset 0 1px 0 #fff}
 .starPicker .rate{display:grid;place-items:center;width:30px;min-height:30px;border-radius:50%;line-height:1;background:none;cursor:pointer;transition:transform .18s,background-color .18s}
 .starPicker .rate:disabled{cursor:default;opacity:1}
@@ -1578,7 +1608,8 @@ function build(o,inv={},explain=false){
   const seen=new Set(a.seen);for(const i of x.c.members)seen.add(i);
   return {team,ct,taught,known,cover,seen,rec:a.rec+Number(x.hasRec),race:a.race+x.f[15],score:a.score+value,own:a.own+Number(!x.b),br:a.br||x.b};
  };
- let start={team:[],ct:{},seen:new Set(),taught:new Map(),known:new Set(),cover:[0,0,0],rec:+hasRecovery,race:0,score:0,own:0,br:false};
+ const empty={team:[],ct:{},seen:new Set(),taught:new Map(),known:new Set(),cover:[0,0,0],rec:+hasRecovery,race:0,score:0,own:0,br:false};
+ let start=empty;
  for(const x of held)start=insert(start,x,pick(start,x));
  const sorted=arr=>arr.sort((x,y)=>y.score-x.score||x.c.id-y.c.id);
  sorted(all);sorted(sky);
@@ -1702,31 +1733,37 @@ function build(o,inv={},explain=false){
  for(const k of axes)fit[k]=[...new Set(team.flatMap(x=>x.fit[k]))];
  const ordinary=team.filter(x=>!x.b),guest=team.find(x=>x.b)||null;
  const slots=Array.from({length:ownMax},(_,i)=>ordinary[i]||null).concat(guest);
- // Compare one change at a time, with the other selected cards fixed.
- // Never feed this diagnostic pass back into the lineup search.
- const comparisons=new Map();
+ // Rank every legal swap by its fit with the remaining lineup. Use the same
+ // results for the menu and sidebar, without changing the auto-selected team.
+ const comparisons=new Map(),replacements=new Map();
+ const ordered=held.concat(team.filter(x=>!held.includes(x)));
  if(explain)for(const current of team){
-  if(held.includes(current))continue;
-  let rest=start;
-  for(const y of team)if(y!==current&&!held.includes(y))rest=insert(rest,y,pick(rest,y));
+  // Rebuild without the outgoing card, even when it was pinned. Its bonuses,
+  // skills and character restrictions must not affect its own replacements.
+  let rest=empty;
+  for(const y of ordered)if(y!==current)rest=insert(rest,y,pick(rest,y));
   const evaluate=(x,parts)=>{
    const score=rest.score+pick(rest,x,parts);
    const total=finalScore({team:rest.team.concat(x),score});
    if(parts)parts.training+=total-score;
    return total
   };
-  let alt,top=-Infinity;
+  const ranked=[];
   for(const candidate of current.b?sky:all){
    if(candidate.c.id===current.c.id||candidate.c.members.some(i=>rest.seen.has(i)))continue;
-   const total=evaluate(candidate);
-   if(total>top){top=total;alt=candidate}
+   ranked.push({card:candidate,total:evaluate(candidate)});
   }
-  if(!alt)continue;
+  ranked.sort((a,b)=>b.total-a.total||
+   (current.b?loanPriority(b.card)-loanPriority(a.card):0)||
+   b.card.score-a.card.score||a.card.c.id-b.card.c.id);
+  replacements.set(current.c.id,ranked.map(r=>r.card));
+  const alt=ranked[0]?.card;
+  if(!alt||held.includes(current))continue;
   const a={},b={},difference=evaluate(current,a)-evaluate(alt,b);
   const factor=Object.keys(a).sort((l,r)=>(a[r]-b[r])-(a[l]-b[l]))[0];
   comparisons.set(current.c.id,{alt,difference,factor})
  }
- return {team,slots,guest,held,all,sky,hasRecovery,fit,comparisons};
+ return {team,slots,guest,held,all,sky,hasRecovery,fit,comparisons,replacements};
 }
 
 // Local, data-only import. A missing or invalid inventory never replaces a collection.
@@ -2770,6 +2807,7 @@ loadLocal();
 function persist(){try{localStorage.setItem(Catalog.key(),JSON.stringify({cards:inv,cfg:o,saved,art,outfitStars}))}catch{$('#nostore').hidden=false}}
 function toast(msg){const box=$('#toast');box.textContent=msg;box.hidden=false;clearTimeout(timer);timer=setTimeout(()=>box.hidden=true,3300)}
 const paths={
+ order:'M5 4v16m-3-3 3 3 3-3M11 5h11M11 11h8M11 17h5',
  cube:'M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5M12 12v10M8 4.3l8.7 5.1',
  picture:'M3 4h18v16H3z M3 16l6-6 6 6 3-3 3 3 M16 8a1 1 0 1 0 2 0 1 1 0 0 0-2 0',
  outside:'M9 5H4v15h15v-5M12 12l9-9m-8 0h8v8',
@@ -2890,14 +2928,27 @@ function rows(reset=false){
 function swap(id){
  const target=res.team.find(y=>y.c.id===id);if(!target)return;
  swapTarget=target;
- const xs=(target.b?res.sky:res.all).filter(y=>!res.team.some(x=>x!==target&&same(y.c,x.c))&&y.c.id!==id);
- openBox(target.b?'Slot 6 · Borrow from a friend':'Swap '+target.c.n,`<p>${target.b?'Choose any support type that a friend offers in the game. This list includes all eligible cards, even ones you don’t own.':'Pick a replacement for this support.'} The new card stays pinned as the deck rebalances.</p>
- <div class="tools"><input class="search" id="swapfind" placeholder="Name or skill" aria-label="Search replacements">${select('swaptype',[['','All types'],...TYPES],target.b?'':target.c.t,'Filter replacement type')}</div><div id="swaps" class="clip"></div>`);
+ const xs=res.replacements.get(id)||[];
+ const pool=target.b?'All eligible friend cards, including unowned supports.':o.pool==='mine'?'Your eligible cards at their current levels.':'Eligible cards from your selected pool.';
+ openBox(target.b?'Slot 6 · Borrow from a friend':'Swap '+target.c.n,`<p>${pool} Padock ranks each option with the rest of this deck fixed. Selecting a card pins it and rebalances the deck.</p>
+ <div class="tools swapFilters"><input class="search" id="swapfind" type="search" placeholder="Name or skill" aria-label="Search replacements">${select('swaptype',[['','All types'],...TYPES],'','Filter replacement type')}</div>
+ <div class="swapOrder"><strong>${ic('order',16)} Best fit first</strong><span id="swapCount" role="status"></span></div>
+ <div id="swaps" class="clip" role="list" aria-label="Replacements ranked by deck fit"></div>`);
+ const results=$('#swaps'),query=$('#swapfind'),kind=$('[data-k=swaptype]');
  function list(){
- const type=$('[data-k=swaptype]').value;
- const choices=xs.filter(y=>(!type||y.c.t===type)&&cardMatches(y.c,$('#swapfind').value));
- $('#swaps').innerHTML=choices.map(x=>`<div class="rowitem">${face(x.c)}<div class="flexmin"><b>${esc(x.c.n)}</b> ${rarity(x.c)}<div class="dim">${x.c.t} · ${esc(x.c.title)} · Lv ${x.lv}</div>${whyStatBadges(x,true)}<small>${fmt(x.f[1],1)} friendship · ${fmt(x.f[8],8)} training · ${x.f[19]} priority</small></div>${button('take',x.c.id,'Select','mini tint')}</div>`).join('')||'<p>No eligible replacements. Try All types.</p>';
- }list();$('#swapfind').oninput=list;$('[data-k=swaptype]').onchange=list;
+  const type=kind.value,q=query.value.trim();
+  const choices=xs.filter(y=>(!type||y.c.t===type)&&(!q||cardMatches(y.c,q)));
+  $('#swapCount').textContent=choices.length+' of '+xs.length+' eligible';
+  results.innerHTML=choices.map((x,i)=>`<div class="rowitem swapChoice" role="listitem">
+   <span class="swapRank" aria-label="Rank ${i+1}">#${i+1}</span>${face(x.c)}
+   <div class="flexmin"><div class="swapName"><b>${esc(x.c.n)}</b> ${rarity(x.c)} ${i===0?'<span class="bestSwap">Top pick</span>':''}</div>
+   <div class="dim">${x.c.t} · ${esc(x.c.title)} · Lv ${x.lv}</div> ${whyStatBadges(x,true)}
+   <small>${fmt(x.f[1],1)} friendship · ${fmt(x.f[8],8)} training · ${x.f[19]} priority</small></div>
+   ${button('take',x.c.id,'Select','mini tint','Select '+x.c.n+' · '+x.c.title)}</div>`).join('')||
+   (xs.length?'<p>No matches. Clear the search or choose All types.</p>':'<p>No eligible replacements. Add cards to your pool or clear exclusions.</p>');
+  results.scrollTop=0
+ }
+ list();query.oninput=list;kind.onchange=list;
 }
 function renderSaved(){
  main.innerHTML=titlebar('Local to this browser','Saved decks',button('nav','plan','Back to planner','btn'))+
