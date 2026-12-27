@@ -610,6 +610,20 @@ body:not([data-page]) #main>.panel{margin:12dvh auto;max-width:500px;box-shadow:
 @media(max-height:755px) and (min-width:781px){.friendRule{padding:3px 6px}}
 @media(max-width:880px){.friendRule{gap:5px;font-size:12px}.friendRule .mini{font-size:11px}}
 @media(max-width:445px){.slot.loan .loanmark{left:-4%;font-size:10px;padding:2px 5px}}
+
+
+.friendFinder{position:relative;align-self:flex-end;width:calc(200% + 10px);max-width:368px;text-align:center;line-height:1.35;font-size:13px;margin-top:8px;padding:6px 9px;background:#fff9e9f7;border:1px solid #ffbe57;border-bottom:2px solid #dc8a22;border-radius:10px;box-shadow:0 2px 4px #3d230f4d;color:#673916}
+.friendFinder::before{content:"";position:absolute;top:-6px;right:23%;width:10px;height:10px;transform:rotate(45deg);background:#fff9e9;border-top:1px solid #ffbe57;border-left:1px solid #ffbe57}
+.friendFinder a{display:block;font-weight:750;color:#356519;text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px;overflow-wrap:anywhere}
+.friendFinder a:hover{color:#893f0d}
+.friendFinder small{display:block;font-size:11px}
+[data-theme=night] .friendFinder,[data-theme=night] .friendFinder:before{background:#3b3541;border-color:#df9d41;color:#fff2db}
+[data-theme=night] .friendFinder a{color:#cef67c}
+@media(max-width:1000px),(max-height:800px){.friendFinder{font-size:12px;padding:5px 7px}}
+@media(max-width:480px){.friendFinder{width:calc(200% + 8px);font-size:11px;padding:6px 4px}.friendFinder a{padding:3px 0}}
+@media(min-width:781px) and (max-height:900px){.mat{gap:9px;padding-block:10px 5px}.deck{row-gap:13px}.shelf{padding-top:4px}}
+@media(min-width:781px) and (max-height:825px){.deck{width:min(96%,max(348px,59dvh))}.shelf{padding-block:4px 8px}.mat{gap:8px}}
+@media(min-width:781px) and (max-height:710px){.deck{width:min(96%,max(328px,56dvh))}.mat{gap:6px;padding-top:6px}.deckNote{font-size:11px;padding:4px 8px}.deck .cardframe .caption{font-size:12px}}
 </style>
 </head>
 <body>
@@ -1312,6 +1326,11 @@ function build(o,inv={}){
   const x=(p.b?sky:all).find(x=>x.c.id===p.id);
   if(x&&!held.some(a=>same(a.c,x.c))&&(p.b?!held.some(y=>y.b):held.filter(y=>!y.b).length<ownMax))held.push(x);
  }
+ // With a partial collection, missing training roles may still be filled later.
+ // Reduce their influence on the guest so a career-specific support can stand out.
+ const availableRoles=new Set(all.map(x=>x.c.cid));
+ const roleFraction=Math.min(1,availableRoles.size/ownMax);
+ const loanPriority=x=>x.scenario+x.score*.12+(x.link?5:0);
  const hasRecovery=tr.skills.some(i=>DB.skills[i]?.k==='Recovery'&&DB.skills[i].r===2&&relevant(i,o));
  const recovery=(o.d==='Long'?21:o.d==='Medium'?12:0)+(o.goal==='endurance'?14:0);
  // Reward distinct, race-specific skills. A generic skill can be useful but
@@ -1321,7 +1340,7 @@ function build(o,inv={}){
  const pick=(a,x)=>{
   const type=x.c.t,initial=target.gains[TYPES.indexOf(type)]||0;
   const bonus=(role[type][a.ct[type]||0]??-52)-initial*.06;
-  let value=x.score+bonus;
+  let value=x.score+(x.b&&bonus>0?bonus*roleFraction:bonus);
   for(const [id,z] of x.weighted)if(a.taught.has(id))value-=.77*Math.min(z,a.taught.get(id));
   for(let k=0;k<3;k++){
    let n=a.cover[k];if(n>=3)continue;
@@ -1431,6 +1450,33 @@ function build(o,inv={}){
    const trial={team:a.team.concat(x),score:a.score+value};
    const score=finalScore(trial);
    if(score>threshold+1e-7){threshold=score;best=insert(a,x,value)}
+  }
+ }
+ // Final guest pass: score the entire eligible catalog against the selected five.
+ // Use the same career, skill overlap and training calculations for every candidate.
+ if(!held.some(x=>x.b)){
+  let base=start;
+  for(const x of best.team)if(!x.b&&!held.includes(x))base=insert(base,x,pick(base,x));
+  let winner=null,winning=-Infinity;
+  for(const x of sky){
+   if(x.c.members.some(i=>base.seen.has(i)))continue;
+   const score=finalScore({team:base.team.concat(x),score:base.score+pick(base,x)});
+   if(score>winning+1e-7||Math.abs(score-winning)<=1e-7&&loanPriority(x)>loanPriority(winner)){
+    winner=x;winning=score
+   }
+  }
+  if(winner){
+   // If this loan is equally available as a personal card, the same six may have
+   // multiple valid loan assignments. Prefer the most career-relevant guest.
+   const home=all.find(x=>x.c.id===winner.c.id&&x.lv===winner.lv&&x.lb===winner.lb);
+   let change=null;
+   if(home)for(const own of base.team){
+    if(held.includes(own))continue;
+    const alternative=sky.find(x=>x.c.id===own.c.id&&x.lv===own.lv&&x.lb===own.lb);
+    if(alternative&&loanPriority(alternative)>loanPriority(change?.guest||winner))change={own,guest:alternative}
+   }
+   const team=change?base.team.map(x=>x===change.own?home:x).concat(change.guest):base.team.concat(winner);
+   best={...best,team};
   }
  }
  let team=best.team.slice();
@@ -1747,6 +1793,7 @@ function slot(x,n){
  <div class="slotname">${button('pin',c.id,ic('pin',15),'pin '+(p?'lock':''),p?'Unpin '+c.n:'Pin '+c.n)}
  ${button('info',c.id,esc(c.n),'cardName',c.n+' · '+c.title)}
  ${button('swap',c.id,ic('swap',16),'pin swapBtn','Swap '+c.n)}</div>
+ ${x.b?`<div class="friendFinder">Find a friend who owns this card at <a href="https://uma.moe/database" target="_blank" rel="noopener noreferrer" title="Find ${esc(c.n)} · ${esc(c.title)} on uma.moe (Global)">https://uma.moe/database</a>${DB.region==='ja'?'<small>Global player listings</small>':''}</div>`:''}
  </article>`
 }
 function deckReview(){
