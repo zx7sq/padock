@@ -741,6 +741,50 @@ html:has(#umaViewer:modal){overflow:hidden}
 }
 @media(max-width:370px){.umaOptions .mini{gap:4px;padding-inline:7px}}
 @media(prefers-reduced-motion:reduce){.uvLoading i:after,.uvRender{animation:none}.uvStage iframe{transition:none}}
+
+#main .sect .whyJump{font-weight:750;color:var(--violet);border-color:var(--actionedge);white-space:nowrap}
+#deckWhy{scroll-margin-top:16px;outline:none;scroll-margin-bottom:90px}
+#deckWhy .sect{margin-top:16px}
+.whyIntro,.whyRow{border-radius:10px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shade);margin-bottom:8px;font-size:13px;overflow-wrap:anywhere}
+.whyIntro{padding:11px 13px;background:linear-gradient(110deg,#9dc91621,transparent),var(--paper)}
+.whyIntro strong{color:var(--violet);font-size:13px}
+.whyIntro p{margin:5px 0 0;line-height:1.45;font-size:12px;color:var(--muted)}
+.whyRow{border-left:4px solid var(--accent);overflow:hidden}
+.whyRow.whyBorrowed{border-color:#eda83c}
+.whyRow summary,.whyRow[open]>summary{list-style:none;margin:0;display:grid;grid-template-columns:23px 39px minmax(0,1fr) 16px;align-items:center;gap:9px;padding:10px;color:var(--ink)}
+.whyRow summary::-webkit-details-marker{display:none}
+.whyRow summary:hover,.whyRow[open] summary{background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 13%,transparent),transparent)}
+.whyRow summary>svg{transition:transform .2s;color:var(--muted)}
+.whyRow[open] summary>svg{transform:rotate(90deg)}
+.whyRow .whyNumber{border-radius:50%;display:grid;place-items:center;width:23px;height:23px;background:var(--dark);color:white;font-size:13px;font-weight:800}
+.whyBorrowed .whyNumber{background:#ac5200}
+.whyRow .face{width:39px;height:41px;align-self:start;border-radius:8px}
+.whyCopy,.whyName,.whyMeta,.whyLead{display:block}
+.whyName{font-size:14px;font-weight:800;line-height:1.2}
+.whyMeta{color:var(--muted);font-size:11px;margin:2px 0 4px}
+.whyPin{color:var(--violet);font-size:11px}
+.whyLead,.whyText{color:var(--ink);font-size:13px;line-height:1.42;font-weight:550}
+.whyText{padding:10px 13px 12px;border-top:1px solid var(--line);animation:paneUp .18s ease-out}
+.whyText p+p{margin-top:6px}
+.whyCompare{font-weight:700;color:var(--violet)}
+.whyActions{display:flex;justify-content:flex-end;gap:8px;margin-top:9px}
+@media(min-width:781px){
+ .menuInner:has(#deckWhy){padding-bottom:52px}
+ .split:has(.whyRow:is(:hover,:focus-within)[data-why-slot="1"]) [data-slot="1"] .cardframe,
+ .split:has(.whyRow:is(:hover,:focus-within)[data-why-slot="2"]) [data-slot="2"] .cardframe,
+ .split:has(.whyRow:is(:hover,:focus-within)[data-why-slot="3"]) [data-slot="3"] .cardframe,
+ .split:has(.whyRow:is(:hover,:focus-within)[data-why-slot="4"]) [data-slot="4"] .cardframe,
+ .split:has(.whyRow:is(:hover,:focus-within)[data-why-slot="5"]) [data-slot="5"] .cardframe,
+ .split:has(.whyRow:is(:hover,:focus-within)[data-why-slot="6"]) [data-slot="6"] .cardframe{outline:3px solid #f5ff9c;outline-offset:3px;box-shadow:0 0 23px 7px #ffee50b5}
+}
+@media(max-width:780px){#deckWhy{margin-bottom:74px}}
+@media(max-width:410px),(min-width:781px) and (max-width:970px){
+ #main .sect .whyJump{padding-inline:6px}
+ .whyRow summary,.whyRow[open]>summary{gap:6px;grid-template-columns:21px 33px minmax(0,1fr) 13px;padding:9px 7px}
+ .whyRow .face{width:33px;height:36px}
+ .whyLead{font-size:12px}
+}
+@media(max-width:370px){.whyJump svg{display:none}#main .sect .plain{padding-inline:6px}}
 </style>
 </head>
 <body>
@@ -1429,7 +1473,7 @@ function roleValues(o,target=raceTarget(o)){
  };
 }
 const ownMax=5;
-function build(o,inv={}){
+function build(o,inv={},explain=false){
  const target=raceTarget(o),role=roleValues(o,target),tr=DB.trainees[o.id],all=[],sky=[],held=[];
  const pool=CARDS.filter(c=>eligible(c,o));
  for(let c of pool){
@@ -1454,10 +1498,11 @@ function build(o,inv={}){
  // never counts as explicit coverage of any one aptitude.
  const coverage=[[13,5,2],[6,3,1],[7,3,1]];
  const coverageWeight=o.goal==='skills'?1.35:o.goal==='stats'?.5:1;
- const pick=(a,x)=>{
+ const pick=(a,x,report)=>{
   const type=x.c.t,initial=target.gains[TYPES.indexOf(type)]||0;
   const bonus=(role[type][a.ct[type]||0]??-52)-initial*.06;
   let value=x.score+(x.b&&bonus>0?bonus*roleFraction:bonus);
+  if(report)report.role=value-x.score;
   for(const [id,z] of x.weighted)if(a.taught.has(id))value-=.77*Math.min(z,a.taught.get(id));
   for(let k=0;k<3;k++){
    let n=a.cover[k];if(n>=3)continue;
@@ -1465,10 +1510,24 @@ function build(o,inv={}){
     value+=coverageWeight*coverage[k][n++];if(n===3)break;
    }
   }
+  if(report){
+   report.training=x.training;
+   report.career=x.scenario;
+   report.races=x.f[15]*(o.sc===4?1.4:.29)+x.f[16]*.029;
+   report.skills=value-report.role-report.training-report.career-report.races;
+  }
+  const beforeRecovery=value;
   if(x.hasRec)value+=recovery*(a.rec?o.d==='Long'&&a.rec===1?.24:0:1);
   if(x.c.id===30016&&x.hasRec&&recovery&&!a.rec)value+=4;
+  const beforeRaces=value;
   if(o.sc===4&&a.race<50)value+=Math.min(50-a.race,x.f[15])*.9;
-  if((type==='Group'||type==='Pal')&&a.ct.special)value-=19;
+  if(report){
+   report.recovery=beforeRaces-beforeRecovery;
+   report.races+=value-beforeRaces;
+  }
+  if((type==='Group'||type==='Pal')&&a.ct.special){
+   value-=19;if(report)report.role-=19
+  }
   return value;
  };
  const insert=(a,x,value)=>{
@@ -1608,7 +1667,31 @@ function build(o,inv={}){
  for(const k of axes)fit[k]=[...new Set(team.flatMap(x=>x.fit[k]))];
  const ordinary=team.filter(x=>!x.b),guest=team.find(x=>x.b)||null;
  const slots=Array.from({length:ownMax},(_,i)=>ordinary[i]||null).concat(guest);
- return {team,slots,guest,held,all,sky,hasRecovery,fit};
+ // Compare one change at a time, with the other selected cards fixed.
+ // Never feed this diagnostic pass back into the lineup search.
+ const comparisons=new Map();
+ if(explain)for(const current of team){
+  if(held.includes(current))continue;
+  let rest=start;
+  for(const y of team)if(y!==current&&!held.includes(y))rest=insert(rest,y,pick(rest,y));
+  const evaluate=(x,parts)=>{
+   const score=rest.score+pick(rest,x,parts);
+   const total=finalScore({team:rest.team.concat(x),score});
+   if(parts)parts.training+=total-score;
+   return total
+  };
+  let alt,top=-Infinity;
+  for(const candidate of current.b?sky:all){
+   if(candidate.c.id===current.c.id||candidate.c.members.some(i=>rest.seen.has(i)))continue;
+   const total=evaluate(candidate);
+   if(total>top){top=total;alt=candidate}
+  }
+  if(!alt)continue;
+  const a={},b={},difference=evaluate(current,a)-evaluate(alt,b);
+  const factor=Object.keys(a).sort((l,r)=>(a[r]-b[r])-(a[l]-b[l]))[0];
+  comparisons.set(current.c.id,{alt,difference,factor})
+ }
+ return {team,slots,guest,held,all,sky,hasRecovery,fit,comparisons};
 }
 
 // Local, data-only import. A missing or invalid inventory never replaces a collection.
@@ -1875,13 +1958,13 @@ function playingCard(c,lb,lv,hero){
 function sectionTitle(text,extra=''){return `<div class="sect"><strong>${text}</strong><i></i>${extra}</div>`}
 function paneTitle(text,extra=''){return `<div class="ribbon"><h1>${text}</h1>${extra}</div>`}
 function headband(title,extra){return `<div class="headband"><h2>${title}</h2>${extra}</div>`}
-function goals(t){
+function goals(t,opened){
  const f=(key,a,label,cl='')=>`<label class="${cl}">${label}${select(key,a,o[key],label)}</label>`;
  const graded=(vals,i)=>vals.map((v,n)=>[v,v+'  ·  '+t.ap[n+i]]);
  const sc=Object.keys(DB.scenarios).map(Number).filter(k=>enabled(DB.scenarios[k])).sort((a,b)=>b-a);
  return `<aside class="menuPane"><div class="menuInner">
  ${paneTitle('Deck Planner')}
- ${sectionTitle('Trainee',button('trainee','','Profile '+ic('more',13),'plain small'))}
+ ${sectionTitle('Trainee',button('why','',ic('spark',14)+' Why these cards?','plain small whyJump')+button('trainee','','Profile '+ic('more',13),'plain small'))}
  <div class="hero">${face(t,true)}<div class="heroBody">${ratingBar(t,selectedRank(t))}<h2>${esc(t.n)}</h2><div class="alias">${esc(t.title)}</div><div class="umaOptions">${button('choose','',ic('swap',15)+' Change','mini')}${viewModelButton(t)}</div></div></div>
  <div class="growth">${t.growth.map((v,i)=>`<div class="${TYPES[i]}"><span>${TYPES[i]}</span><div class="starting"><strong title="Starting ${TYPES[i]}">${t.stars[selectedRank(t)][i]}</strong>${v?`<b class="yes" title="Growth rate">+${v}%</b>`:''}</div></div>`).join('')}</div>
  ${sectionTitle('Race Settings',button('bestRace','','Best aptitudes','plain small'))}
@@ -1900,7 +1983,7 @@ function goals(t){
  <div class="pair full callbuttons">${button('nav','library',medal('library')+' My Cards','btn')}${button('rebuild','','Auto Select '+ic('spark',19),'btn strong')}</div>
  <details class="full"><summary>Advanced options</summary>${f('mode',[['typical','Estimate typical uptime'],['base','Ignore conditional bonuses'],['max','Assume maximum bonuses']],'Conditional effects in ranking')}
  <p class="small below">Picks update when settings change. Pins stay if still eligible.</p>
- ${button('reset','','Reset all settings','plain below')}</details></div></div></aside>`
+ ${button('reset','','Reset all settings','plain below')}</details></div>${whyPanel(t,opened)}</div></aside>`
 }
 
 // uma.moe's shared database filters use a string support ID and a numeric minimum LB.
@@ -1940,7 +2023,8 @@ function deckReview(){
 }
 function plan(animate=true){
  const scroll=main.querySelector('.deck')?$('.menuPane')?.scrollTop||0:0;
- const t=DB.trainees[o.id];o.stars=selectedRank(t);res=build(o,inv);
+ const t=DB.trainees[o.id];o.stars=selectedRank(t);res=build(o,inv,true);
+ const opened=new Set($$('#deckWhy details[open]').map(el=>+el.dataset.card));
  o.pin=res.held.map(x=>({id:x.c.id,b:x.b}));const team=res.team;
  const group=o.pool==='mine'?'Owned + friend':o.pool==='budget'?'Budget preview':'All cards preview';
  main.innerHTML=`<div class="split">
@@ -1956,7 +2040,7 @@ function plan(animate=true){
  <div class="shelf"><div class="barActions">
  ${button('review','',ic('plan',19)+' Deck Details','btn')}${button('save','',ic('saved',17)+' Save Deck','btn primary')}
  ${button('jump','menu','Settings','btn jump')}
- </div></div></section>${goals(t)}</div>`;
+ </div></div></section>${goals(t,opened)}</div>`;
  if(scroll) $('.menuPane').scrollTop=scroll;
  persist();
 }
@@ -2262,6 +2346,149 @@ function openTraineeViewer(id,hero){
  }else box.showModal();
  if(navigator.connection?.saveData||!art)show('portrait','3D loads extra data from Cleista.');
  else start3d()
+}
+
+function whyRole(x,t,target,others){
+ const type=x.c.t, peers=others.filter(y=>y.c.t===type),sc=DB.scenarios[o.sc].n;
+ if(o.sc===5&&x.c.id===30137)return 'Helps you collect extra Insight Fragments in Grandmasters.';
+ if(o.sc===3&&x.c.cid===9008)return 'Extra performance helps pay for lessons in '+sc+'.';
+ if(o.sc===2&&x.c.cid===9006)return 'Outings help manage energy and Stamina in '+sc+'.';
+ if(x.link)return 'Has a scenario link for '+sc+', so this career gives the card extra weight.';
+ if(o.sc===4&&x.f[15]&&others.reduce((s,y)=>s+y.f[15],0)<50)
+  return 'Adds '+num(x.f[15])+'% Race Bonus toward the planner’s 50% target in '+sc+'.';
+ if(x.hasRec&&!res.hasRecovery&&!others.some(y=>y.hasRec)&&(target.long||target.med||target.safe))
+  return 'Your only support offering a compatible gold recovery skill for this race.';
+ const unique=x.weighted.find(([id])=>skillAxes(id,o).length&&!t.skills.includes(id)&&!others.some(y=>y.skills.some(([k])=>id===k)));
+ if(unique&&others.length&&(o.goal==='skills'||!peers.length||res.team.indexOf(x)<res.team.indexOf(peers[0]))){
+  const id=unique[0],match=skillAxes(id,o).map(k=>o[k]).join(' and ');
+  return 'Only this card in the deck offers '+DB.skills[id].n+' for '+match+'.'
+ }
+ if(type==='Speed'){
+  if(target.gap.d)return 'Extra Speed training is a priority at '+o.d+' aptitude '+res.fit.grades.d+'.';
+  if(peers.length)return 'Pairs with '+peers[0].c.n+' to give you more chances at Speed friendship training.';
+  return t.n+' needs Speed for the '+o.d.toLowerCase()+' race'+(t.growth[0]?' and has '+t.growth[0]+'% Speed growth.':' and has no Speed growth bonus.')
+ }
+ if(type==='Stamina'){
+  if(target.safe)return 'Adds Stamina training to match your endurance priority.';
+  if(target.long)return 'Long races make Stamina a higher priority so '+t.n+' can sustain the final spurt.';
+  if(target.med)return 'Covers the extra endurance needed over a medium distance.';
+  return 'Adds endurance, though '+o.d.toLowerCase()+' races put less weight on Stamina.'
+ }
+ if(type==='Power')return target.dirt?'Power gets extra weight on Dirt for acceleration.':
+  target.back?'Helps '+t.n+' accelerate from the back as a '+o.s+'.':
+  target.fast?'Builds acceleration for the short run to the finish.':'Adds Power training for acceleration.';
+ if(type==='Wit')return target.front?'Front Runners get extra priority for Wit training.':
+  target.gap.s?'Wit gets extra weight for '+o.s+' aptitude '+res.fit.grades.s+'.':
+  peers.length?'Pairs with '+peers[0].c.n+' for more chances to train Wit and regain energy.':'Wit training can build stats while restoring energy.';
+ if(type==='Guts')return target.fast?'Guts gets extra weight for the finish in '+o.d+' races.':'Adds Guts training for the final spurt.';
+ return type==='Pal'?'Supplies Pal support for managing the training schedule.':'Brings Group events and training bonuses to the lineup.'
+}
+
+function whySkill(x,t,target,others){
+ // Prefer new skills the ranking actually counted, including any gold recovery credit.
+ const overlap=i=>others.some(y=>y.skills.some(([id])=>id===i));
+ const needsRecovery=!res.hasRecovery&&!others.some(y=>y.hasRec)&&(target.long||target.med||target.safe);
+ const recovery=needsRecovery?x.gold.find(i=>DB.skills[i].k==='Recovery'):null;
+ const ids=x.weighted.map(([i])=>i);
+ const fresh=ids.filter(i=>!t.skills.includes(i)&&!overlap(i));
+ const id=recovery??fresh.find(i=>skillAxes(i,o).length)??fresh[0]??ids[0];
+ if(!id)return 'The planner found no matching skill here, so the value comes from training or career bonuses.';
+ const sk=DB.skills[id],tags=skillAxes(id,o).map(k=>o[k]),via=x.c.e.includes(id)?'an event':'a hint';
+ const benefit={Velocity:'speed',Acceleration:'acceleration',Recovery:'recovery',Debuff:'a debuff',Passive:'a passive bonus'}[sk.k];
+ const match=tags.length?' for '+tags.join(' and '):'';
+ let line=sk.n+' can come from '+via+(benefit?' and offers '+benefit:'')+match+'.';
+ if(t.skills.includes(id))line+=' '+t.n+' already has access to it, so it counts less.';
+ else if(overlap(id))line+=' Another support can also teach it.';
+ else if(others.length&&!tags.length)line+=' No other selected support offers it.';
+ return line
+}
+
+function whyEffect(x){
+ // Show level-specific, unconditional values even when the planner estimates conditional perks.
+ const f=x.f,values=[
+  [f[8]*1.05,num(f[8])+'% Training Effectiveness'],
+  [f[1]*.49,num(f[1])+'% Friendship Bonus'],
+  [f[19]*.145,num(f[19])+' Specialty Priority'],
+  [f[14]*.31,num(f[14])+' starting bond'],
+  [f[30]*5,'+'+num(f[30])+' Skill Point Bonus'],
+  [f[15]*(o.sc===4?1.4:.29),num(f[15])+'% Race Bonus'],
+  [f[28]*.35,num(f[28])+'% Energy Cost Reduction'],
+  [f[31]*1.36,'+'+num(f[31])+' Wit Friendship Recovery'],
+  ...TYPES.slice(0,5).map((type,i)=>[f[i+3]*4.1,'+'+num(f[i+3])+' '+type+' Bonus'])
+ ].filter(([v])=>v>0).sort((a,b)=>b[0]-a[0]);
+ if(!values.length)return x.c.u&&x.lv<x.c.u?'The unique perk unlocks at level '+x.c.u+'.':'The planner uses this card’s level and available skills.';
+ return 'At level '+x.lv+' it gives '+values.slice(0,2).map(v=>v[1]).join(' and ')+'.'
+}
+
+function whyBorrow(x){
+ if(o.pool!=='mine')return 'Slot 6 can borrow any eligible support type, even outside the selected pool.';
+ const own=res.all.find(y=>y.c.id===x.c.id);
+ if(!own)return 'Borrowing fills slot 6 with a card outside your collection.';
+ if(own.lv<x.lv)return 'Your copy is level '+own.lv+'. Borrowing lets you use level '+x.lv+' instead.';
+ return 'You own this card too. Borrowing it leaves five places for your other supports.'
+}
+
+function whyPlace(x,i){
+ if(x.b)return whyBorrow(x);
+ const before=res.slots[i-1],after=res.slots[i+1],type=x.c.t;
+ if(before?.c.t===type)return before.c.n+' appears first because '+(before.score===x.score?'the two '+type+' cards have equal scores.':'it has a higher individual '+type+' score. Both contribute from either slot.');
+ if(after&&!after.b&&after.c.t===type&&x.score>after.score)return 'This card leads the '+type+' group because its individual score is higher than '+after.c.n+'’s.';
+ if(before)return 'Slot '+(i+1)+' starts the '+type+' group after '+before.c.t+'.';
+ return type+' comes first among the support types in your five personal slots.'
+}
+
+function whyAlternative(x){
+ const comp=res.comparisons.get(x.c.id);
+ if(!comp)return 'No other eligible '+(x.b?'friend':'personal')+' card fits with the remaining picks.';
+ const {alt,difference,factor}=comp;
+ const name=alt.c.n===x.c.n?alt.c.n+' · '+alt.c.title:alt.c.n;
+ if(Math.abs(difference)<1e-6)return name+' scores equally well with the other picks fixed.';
+ if(difference<0)return name+' scores higher in a direct swap. Try it if you want to keep the other picks fixed.';
+ const points={
+  role:'the deck needs '+x.c.t+' more than another '+alt.c.t+' support',
+  training:'its training effects score higher at the selected levels',
+  career:x.link?'its '+DB.scenarios[o.sc].n+' link gets extra weight':'its career and perk bonuses score higher',
+  skills:'its skills and hints fit the race and the rest of the deck better',
+  recovery:'it covers a gold recovery need',
+  races:'it offers more value from race and fan bonuses'
+ };
+ if(factor==='role'&&x.c.t===alt.c.t)points.role='it fits the balance of support types better';
+ return 'Compared with '+name+', '+points[factor]+'.'
+}
+
+function whyPanel(t,opened){
+ const target=raceTarget(o);
+ const rows=res.slots.map((x,i)=>{
+  if(!x)return '';
+  const c=x.c,others=res.team.filter(y=>y!==x),pinned=res.held.includes(x);
+  const lead=whyRole(x,t,target,others);
+  const compare=pinned?'You pinned this card, so Auto Select keeps it while it remains eligible.':whyAlternative(x);
+  return `<details class="whyRow ${c.t}${x.b?' whyBorrowed':''}" data-why-slot="${i+1}" data-card="${c.id}" ${opened.has(c.id)?'open':''}>
+   <summary><span class="whyNumber" aria-label="Slot ${i+1}">${i+1}</span>${face(c)}
+   <span class="whyCopy"><span class="whyName">${esc(c.n)} ${pinned?'<span class="whyPin">Pinned</span>':''}</span>
+    <span class="whyMeta">${x.b?'Friend · ':''}${esc(c.t)} · ${c.r} · ${x.lb} LB</span>
+    <span class="whyLead">${esc(lead)}</span></span>${ic('more',16)}</summary>
+   <div class="whyText"><p>${esc(whyPlace(x,i))}</p>
+    <p>${esc(whyEffect(x))}</p><p>${esc(whySkill(x,t,target,others))}</p>
+    <p class="whyCompare">${esc(compare)}</p>
+    <div class="whyActions">${button('info',c.id,'Card details','mini') }${button('swap',c.id,ic('swap',14)+' Swap','mini')}</div>
+   </div>
+  </details>`
+ }).join('');
+ const order='Slots 1–5 group cards by type, then by score within each type. Their position adds no bonus in Padock. Slot 6 is always borrowed.';
+ return `<section id="deckWhy" aria-label="Why these cards" tabindex="-1">
+  ${sectionTitle('Why these cards?',button('whyBack','','Settings ↑','plain small'))}
+  <div class="whyIntro"><strong>${esc(t.n)} · ${esc([o.g,o.d,o.s].join(' · '))}</strong>
+  <p>${order}</p>${axes.some(k=>target.gap[k])?`<p>${esc(target.note)}</p>`:''}</div>
+  ${rows||'<p class="note">Add an eligible support to see its role here.</p>'}
+ </section>`
+}
+
+function whyJump(back){
+ const dest=back?$('.menuInner .ribbon'):$('#deckWhy');
+ if(!dest)return;
+ if(!back)dest.focus({preventScroll:true});
+ dest.scrollIntoView({block:'start',behavior:document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
 }
 
 const featuredTabs=['Support Effects','Skills','Career Events','Card Info'];
@@ -2670,6 +2897,8 @@ document.addEventListener('click',async e=>{
   case 'related':cardInfo(id);break;
   case 'viewStyle':viewStyle=v;if(v==='grid'&&!['rarity:-1','name:1','date:-1','type:1','8:-1','1:-1','15:-1'].includes(flt.sort+':'+flt.dir)){flt.sort='rarity';flt.dir=-1}library();window.scrollTo(0,0);break;
   case 'resetFilter':Object.assign(flt,{q:'',t:'',r:'',own:false,sort:'rarity',dir:-1,lb:'mixed',metric:'8'});library();break;
+  case 'why':whyJump(false);break;
+  case 'whyBack':whyJump(true);break;
   case 'review':deckReview();break;
   case 'focusCard':if(focused===id&&innerWidth>780){cardInfo(id);break}focused=id;rows();if(innerWidth<=780)document.getElementById('focusCard').scrollIntoView({block:'center'});break;
   case 'toggleCard':if(enabled(c)){focused=id;markOwned(c,inv[id]?null:{lb:0,lv:cap(c,0)})}break;
