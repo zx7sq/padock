@@ -866,6 +866,17 @@ html:has(#umaViewer:modal){overflow:hidden}
 .whyText .whyOption{margin-top:9px;line-height:1.5}
 .whyOption .plain{color:var(--violet);font-weight:750;text-decoration:underline}
 
+
+.facilityTier{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;white-space:nowrap;line-height:1.2;font-size:11px;font-weight:700;border-radius:5px;color:var(--muted);background:var(--paper);border:1px solid var(--line);padding:1px 2px 1px 5px;margin:2px 0}
+.facilityTier b{min-width:19px;text-align:center;font:900 12px/1.38 system-ui;border-radius:3px;color:white;background:#53617c;padding:0 3px}
+.facilityTier.gradeSS b{color:#583000;background:linear-gradient(#fff5b1,#f9b52a)}
+.facilityTier.gradeS b{background:#a53a70}
+.facilityTier.gradeA b{background:#146d82}
+.facilityTier.gradeC b{background:#67584f}
+.tierSource,.whyIntro p.tierSource{margin:7px 0 3px;font-size:12px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+.tierSource a{color:var(--violet);font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.whyIntro p.tierSource{padding-top:7px;border-top:1px solid var(--line)}
+
 /* Course planner uses the deck's native fields and greens. */
 .raceBrief,.raceEditor,.raceFields label,.raceOpen>span,.rpResult>span,.racePotential>div{min-width:0}
 .raceOpen{display:flex;gap:9px;align-items:center;text-align:left;width:100%;min-height:40px;border:1px solid var(--actionedge,var(--line));border-radius:9px;background:linear-gradient(100deg,#9fc72015,transparent),var(--paper);box-shadow:var(--shade);padding:7px 10px;font-size:13px}
@@ -1824,6 +1835,38 @@ const overlapDiscount=.77;
 function statValue(v,i,weight){
  return (v[3+i]*statRate.bonus+v[i+9]*statRate.initial)*weight
 }
+// Global editorial reference, 27 Dec 2026. Match exact support IDs and types,
+// never the trainee name. A rerun keeps its ID, a new edition gets no rating.
+// https://game8.co/games/Umamusume-Pretty-Derby/archives/536715#hl_2
+const game8Facilities={
+ Speed:{SS:[30101,30028,30107],S:[30020,30122,30131,30072,30015,30002,30025,30045,30053,30065,20044,20033,20056,20020,20031,20023],A:[30092,30116,30014,30135,30039,30078,30119,30121,30086,30018,30095,30076,30003,30140,30084,30026,20055,20013,20014,20039],B:[30044],C:[30057]},
+ Stamina:{SS:[30016],S:[30110,30075,30139,30115,30069,30008,30127,30118,20007,20054,20028],A:[30113,30022,30043,30038,30029,30062,30090,20008,20058],B:[30099,30079,30087,30023,30125,30009,30104,20040,20047,20035],C:[30004,30046]},
+ Power:{S:[30132,30114,30007,30138,30005],A:[30077,30106,30071,30093,30056,30123,30024,30034,30064,30033,30032,20059,20024,20037,20060,20003,20032,20009,20027,20042],B:[30085,30042,30047,30129,30098,30096,30074,30017,30145,20005,20006,20010,20053,20043]},
+ Guts:{S:[30019,30011,30130],A:[30094,30102,30006,30063,30030,30048,30083,30105,30001,30112,30126,30070,20041,20004,20051,20057,20048,20029,20038],B:[30040,30089,30027,30109,30117,30136,30012,30120,20017,20022,20052,20011],C:[20019,20045]},
+ Wit:{SS:[30134],S:[30068,30010,30097,30054,30146,30091,30111,20012,20002,20015,20016,20050],A:[30124,30133,30041,30066,30108,30073,30082,30088,30055,30128,30031,20001,20034,20026,20046],B:[30103,30100,20049,20025,20030,20018],C:[30013]},
+ PalGroup:{SS:[30137],A:[30052,30036,30021,20021,30067,30081],C:[30080]}
+};
+const game8Index=new Map();
+for(const [type,rows] of Object.entries(game8Facilities))for(const [tier,ids] of Object.entries(rows)){
+ for(const id of ids)game8Index.set(id,{tier,type})
+}
+function facilityTier(c){
+ if(DB.region!=='en'||c.r==='R')return '';
+ const row=game8Index.get(c.id);
+ return row&&(row.type===c.t||row.type==='PalGroup'&&(c.t==='Pal'||c.t==='Group'))?row.tier:''
+}
+// Padock weights, not published game stats. The guide assumes MLB in
+// Grandmasters. Reduce its influence at lower levels and in other careers.
+// A and unrated cards keep their original value. A single optional hint
+// cannot make up the gap between a maxed staple and a fallback support.
+const tierPoints={SS:12,S:6,A:0,B:-21,C:-33};
+function facilityWeight(tier,c,rec,o){
+ if(!tierPoints[tier])return 0;
+ const level=Math.min(1,rec.lv/cap(c,4));
+ const relevance=o.sc===5?1:o.sc===1?.8:.6;
+ return tierPoints[tier]*relevance*level*(.6+.1*rec.lb)
+}
+const deckValue=x=>x.score+x.guide;
 function rankCard(c,rec,b,o,target=raceTarget(o)){
  const l=rec.lv,f=stats(c,l),v=stats(c,l,o.mode);
  const {long,med,weights:w,gap,native,heals,accel}=target;
@@ -1904,7 +1947,8 @@ function rankCard(c,rec,b,o,target=raceTarget(o)){
  const skillBase=skillPointValue(v[30])*skillWeight;
  const skillScore=skillBase+weighted.reduce((sum,[,z])=>sum+z,0);
  const score=training+race+scenario+skillScore+mood;
- return {c,b,lv:l,lb:rec.lb,f,v,skills,gold,hasRec,score,link,training,scenario,race,mood,skillScore,skillWeight,coverage,wants,fit,weighted};
+ const tier=facilityTier(c),guide=facilityWeight(tier,c,rec,o);
+ return {c,b,lv:l,lb:rec.lb,tier,guide,f,v,skills,gold,hasRec,score,link,training,scenario,race,mood,skillScore,skillWeight,coverage,wants,fit,weighted};
 }
 function roleValues(o,target=raceTarget(o)){
  const g=DB.trainees[o.id].growth,{long,med,short,fast,back,front,dirt,safe,gap,heals,preset,covered,accel}=target;
@@ -1939,14 +1983,14 @@ function build(o,inv={},explain=false){
  // Reduce their influence on the guest so a career-specific support can stand out.
  const availableRoles=new Set(all.map(x=>x.c.cid));
  const roleFraction=Math.min(1,availableRoles.size/ownMax);
- const loanPriority=x=>x.scenario+x.score*.12+(x.link?5:0);
+ const loanPriority=x=>x.scenario+deckValue(x)*.12+(x.link?5:0);
  const hasRecovery=target.heals.length>0;
  const recovery=(o.d==='Long'?4:o.d==='Medium'?2:0)+(target.safe?4:0);
  const pick=(a,x,report)=>{
   const type=x.c.t,initial=target.gains[TYPES.indexOf(type)]||0;
   const bonus=(role[type][a.ct[type]||0]??-52)-initial*.06;
-  let value=x.score+(x.b&&bonus>0?bonus*roleFraction:bonus);
-  if(report)report.role=value-x.score;
+  let value=deckValue(x)+(x.b&&bonus>0?bonus*roleFraction:bonus);
+  if(report){report.role=value-deckValue(x);report.guide=x.guide}
   for(const [id,z] of x.weighted){
    const prev=a.taught.get(skillFamily(id));if(prev)value-=overlapDiscount*Math.min(z,prev)
   }
@@ -1957,7 +2001,7 @@ function build(o,inv={},explain=false){
    report.career=x.scenario;
    report.races=x.race;
    report.mood=x.mood;
-   report.skills=value-report.role-report.training-report.career-report.races-report.mood;
+   report.skills=value-report.guide-report.role-report.training-report.career-report.races-report.mood;
   }
   const beforeRecovery=value;
   if(x.hasRec&&!a.rec)value+=recovery*x.skillWeight;
@@ -1989,7 +2033,7 @@ function build(o,inv={},explain=false){
  const empty={team:[],ct:{},coverage:0,wants:0,seen:new Set(),taught:new Map(),rec:target.heals.length,race:0,score:0,own:0,br:false};
  let start=empty;
  for(const x of held)start=insert(start,x,pick(start,x));
- const sorted=arr=>arr.sort((x,y)=>y.score-x.score||x.c.id-y.c.id);
+ const sorted=arr=>arr.sort((x,y)=>deckValue(y)-deckValue(x)||x.c.id-y.c.id);
  sorted(all);sorted(sky);
  function shortlist(xs){
   const result=[];
@@ -2110,10 +2154,10 @@ function build(o,inv={},explain=false){
  // If exclusions leave only the selected cards, reserve an unpinned one as the guest.
  if(!team.some(x=>x.b)&&sky.length){
   const possible=team.filter(x=>!held.includes(x)).map(x=>[x,sky.find(g=>g.c.id===x.c.id)]).filter(([,g])=>g);
-  possible.sort(([x,g],[y,h])=>(h.score-y.score)-(g.score-x.score));
+  possible.sort(([x,g],[y,h])=>(deckValue(h)-deckValue(y))-(deckValue(g)-deckValue(x)));
   if(possible.length){const [own,guest]=possible[0];team=team.map(x=>x===own?guest:x)}
  }
- team.sort((x,y)=>Number(x.b)-Number(y.b)||TYPES.indexOf(x.c.t)-TYPES.indexOf(y.c.t)||y.score-x.score);
+ team.sort((x,y)=>Number(x.b)-Number(y.b)||TYPES.indexOf(x.c.t)-TYPES.indexOf(y.c.t)||deckValue(y)-deckValue(x));
  const fit={grades:target.grades,note:target.note,target};
  for(const k of axes)fit[k]=[...new Set(team.flatMap(x=>x.fit[k]))];
  const ordinary=team.filter(x=>!x.b),guest=team.find(x=>x.b)||null;
@@ -2140,7 +2184,7 @@ function build(o,inv={},explain=false){
   }
   ranked.sort((a,b)=>b.total-a.total||
    (current.b?loanPriority(b.card)-loanPriority(a.card):0)||
-   b.card.score-a.card.score||a.card.c.id-b.card.c.id);
+   deckValue(b.card)-deckValue(a.card)||a.card.c.id-b.card.c.id);
   replacements.set(current.c.id,ranked.map(r=>r.card));
   const alt=ranked[0]?.card;
   if(!alt||held.includes(current))continue;
@@ -2505,7 +2549,7 @@ function slot(x,n){
 }
 function deckReview(){
  const t=DB.trainees[o.id];
- openBox('Deck Details',`${fitPanel()}${raceChecks(t)}${res.team.length?whyStarts(t):''}${res.team.map(x=>`<div class="rowitem">${face(x.c)}<div class="flexmin"><b>${esc(x.c.n)}</b> ${rarity(x.c)} · Lv ${x.lv}${x.b?' · Slot 6 · Friend':''}${whyStatBadges(x,true)}<div class="dim">${reason(x)}</div><div class="dim">${fmt(x.f[1],1)} friendship · ${fmt(x.f[8],8)} training · ${num(x.f[19])} specialty · ${fmt(x.f[2],2)} mood</div></div>${button('info',x.c.id,'Details','mini')}</div>`).join('')}${res.team.length?summary(t,res.team):'<p>Choose some eligible supports first.</p>'}`)
+ openBox('Deck Details',`${fitPanel()}${raceChecks(t)}${res.team.length?whyStarts(t):''}${res.team.map(x=>`<div class="rowitem">${face(x.c)}<div class="flexmin"><b>${esc(x.c.n)}</b> ${rarity(x.c)} ${tierBadge(x.c)} · Lv ${x.lv}${x.b?' · Slot 6 · Friend':''}${whyStatBadges(x,true)}<div class="dim">${reason(x)}</div><div class="dim">${fmt(x.f[1],1)} friendship · ${fmt(x.f[8],8)} training · ${num(x.f[19])} specialty · ${fmt(x.f[2],2)} mood</div></div>${button('info',x.c.id,'Details','mini')}</div>`).join('')}${res.team.length?summary(t,res.team):'<p>Choose some eligible supports first.</p>'}`)
 }
 function plan(animate=true){
  const scroll=main.querySelector('.deck')?$('.menuPane')?.scrollTop||0:0;
@@ -2545,12 +2589,13 @@ function library(){
  const actions=button('export','',ic('export')+' Back up','btn')+button('import','',ic('import')+' Import cards','btn');
  const csvBtn=button('csv','','Export all stats · CSV','plain small');
  const preview=select('preview',[['mixed','Saved levels / max'],...lbs.map(([k,n])=>[k,n+' cap'])],flt.lb,'Preview level');
- const order=select('order',[['rarity:-1','Rarity ↓'],['name:1','Name A–Z'],['date:-1','Newest first'],['type:1','Type'],['8:-1','Training ↓'],['1:-1','Friendship ↓'],['15:-1','Race bonus ↓']],flt.sort+':'+flt.dir,'Card order');
+ if(DB.region!=='en'&&flt.sort==='tier'){flt.sort='rarity';flt.dir=-1}
+ const order=select('order',[['rarity:-1','Rarity ↓'],...(DB.region==='en'?[['tier:-1','Game8 tier ↓']]:[]),['name:1','Name A–Z'],['date:-1','Newest first'],['type:1','Type'],['8:-1','Training ↓'],['1:-1','Friendship ↓'],['15:-1','Race bonus ↓']],flt.sort+':'+flt.dir,'Card order');
  if(viewStyle==='table'){
  main.innerHTML=titlebar('Support Card List · '+Catalog.regionName(),'Compare Cards',views+enter)+
  `<div class="panel section"><div class="flex spread wrapline above">${counts}</div>${linked}
  <div class="tools above">${search}</div>
- <div class="tools above"><label>Preview ${preview}</label><label>Compare ${select('metric',metricNames(),flt.metric,'Compare effect')}</label>${actions}</div>
+ <div class="tools above"><label>Preview ${preview}</label>${DB.region==='en'?'<label>Sort '+order+'</label>':''}<label>Compare ${select('metric',metricNames(),flt.metric,'Compare effect')}</label>${actions}</div>
  <div class="tablebox" id="table"></div>
  <div class="tools spread below"><span class="dim">Choose a card to see its perks, effects and events.</span>${csvBtn}</div></div>`;
  }else{
@@ -2590,7 +2635,7 @@ function cardGrid(items,table,top){
  const c=DB.cards[focused];if(!c){$('#focusCard').innerHTML='<p class="note">Choose a card to edit it here.</p>';return}
  const own=inv[c.id];
  $('#focusCard').innerHTML=`<div class="editCard">
- <div class="flex">${button('info',c.id,face(c),'showCard','View '+c.n)}<div class="flexmin"><b>${esc(c.n)}</b> ${rarity(c)} <div class="dim">${esc(c.title)}</div>${type(c)}</div>${button('info',c.id,'Details','mini')}</div>
+ <div class="flex">${button('info',c.id,face(c),'showCard','View '+c.n)}<div class="flexmin"><b>${esc(c.n)}</b> ${rarity(c)} <div class="dim">${esc(c.title)}</div>${type(c)} ${tierBadge(c)}</div>${button('info',c.id,'Details','mini')}</div>
  ${enabled(c)?`<div class="flex spread below">${button('toggleCard',c.id,own?'✓ Owned':'+ Add card','mini '+(own?'tint':''))}<label class="flex">Limit breaks ${select('lb:'+c.id,lbs,own?.lb??0,'Limit breaks for '+c.n)}</label>
  ${DB.region==='ja'?`<b>Lv ${own?.lv||cap(c,0)}</b>`:`<label class="flex">Lv <input type="number" class="numbox" aria-label="Level for ${esc(c.n)}" data-level="${c.id}" min="1" max="${cap(c,own?.lb??0)}" value="${own?.lv||cap(c,0)}" ${own?'':'disabled'}></label>`}</div>
  ${supportStars(c,own?.lb??0,own?'owned':'add')}`:`<p class="note">Scheduled for ${esc(Catalog.clock(c.when))}.</p>`}</div>`;
@@ -2842,6 +2887,14 @@ function openTraineeViewer(id,hero){
 // Direct bonuses apply in training. Initial stats are added once at career start.
 // Use fixed effects for totals and swaps, including any unlocked fixed unique perks.
 const whyTypes=TYPES.slice(0,5);
+const game8Page='https://game8.co/games/Umamusume-Pretty-Derby/archives/536715#hl_2';
+function tierBadge(c){
+ const tier=facilityTier(c);
+ return tier?`<span class="facilityTier grade${tier}" title="Game8 · ${c.t} · Grandmasters at 4 LB · 27 Dec 2026">Game8 <b>${tier}</b></span>`:''
+}
+function tierSource(){
+ return DB.region==='en'?`<a href="${game8Page}" target="_blank" rel="noopener noreferrer">Game8 tiers ↗</a> · Grandmasters at 4 LB · <span style="white-space:nowrap">27 Dec 2026</span>`:''
+}
 function whyStatBadges(x,onlyStats=false){
  const f=x.f,items=[];
  const badge=(type,label,v,unit='')=>`<span class="statPill ${type}">${esc(label)} <b>+${num(v)}${unit}</b></span>`;
@@ -2938,7 +2991,7 @@ function whyDelta(x,target){
  }
  if(!changes.length)return '';
  changes.sort((a,b)=>b.weight-a.weight);
- return `<div class="whyDelta"><b>Swap to ${esc(alt.c.n)} · ${alt.c.r} ${alt.c.t} · Lv ${alt.lv}</b>${changes.map(({k,name,diff})=>{
+ return `<div class="whyDelta"><b>Swap to ${esc(alt.c.n)} · ${alt.c.r} ${alt.c.t} · Lv ${alt.lv} ${tierBadge(alt.c)}</b>${changes.map(({k,name,diff})=>{
   const unit=DB.effects[k][1];
   return `<div><span>${esc(name)}</span><strong class="${diff>0?'more':'less'}">${num(x.f[k])}${unit} → ${num(alt.f[k])}${unit}</strong></div>`
  }).join('')}</div>`
@@ -3038,8 +3091,8 @@ function whyBorrow(x){
 function whyPlace(x,i){
  if(x.b)return whyBorrow(x);
  const before=res.slots[i-1],after=res.slots[i+1],type=x.c.t;
- if(before?.c.t===type)return before.c.n+' appears first because '+(before.score===x.score?'the two '+type+' cards have equal scores.':'it has a higher individual '+type+' score. Both contribute from either slot.');
- if(after&&!after.b&&after.c.t===type&&x.score>after.score)return 'This card leads the '+type+' group because its individual score is higher than '+after.c.n+'’s.';
+ if(before?.c.t===type)return before.c.n+' appears first because '+(deckValue(before)===deckValue(x)?'the two '+type+' cards have equal scores.':'it has a higher individual '+type+' score. Both contribute from either slot.');
+ if(after&&!after.b&&after.c.t===type&&deckValue(x)>deckValue(after))return 'This card leads the '+type+' group because its individual score is higher than '+after.c.n+'’s.';
  if(before)return 'Slot '+(i+1)+' starts the '+type+' group after '+before.c.t+'.';
  return type+' comes first among the support types in your five personal slots.'
 }
@@ -3051,11 +3104,17 @@ function whyAlternative(x){
  const name=alt.c.n===x.c.n?alt.c.n+' · '+alt.c.title:alt.c.n;
  if(Math.abs(difference)<1e-6)return name+' scores equally well with the other picks fixed.';
  if(difference<0)return name+' scores higher in a direct swap. Try it if you want to keep the other picks fixed.';
+ const edge=parts.guide-other.guide;
+ if(edge>0&&edge>=difference-1e-7){
+  const matchup=x.tier&&alt.tier?' ('+x.tier+' vs '+alt.tier+')':'';
+  return 'The Game8 rating'+matchup+' tips this slot toward '+x.c.n+'. '+name+(edge>difference+1e-7?' would lead on the other factors alone.':' ties on the other factors.')
+ }
  const skillEdge=(parts.skills+parts.recovery)-(other.skills+other.recovery);
  if(parts.mood-other.mood>=difference-1e-7)return 'Training and skills are close. Mood Effect gives this card the edge over '+name+'.';
  if(factor==='training'&&skillEdge<-.1)return 'This card’s training gains outweigh the stronger skill options on '+name+'.';
  if(factor==='skills'&&parts.training<other.training)return name+' scores higher for training, but this card adds more useful skills for this lineup.';
  const points={
+  guide:'its Game8 rating strengthens its case at this level',
   targets:'it keeps a source for a target skill in the deck',
   mood:'its Mood Effect helps settle a close comparison',
   role:'the deck needs '+x.c.t+' more than another '+alt.c.t+' support',
@@ -3100,7 +3159,7 @@ function whyPanel(t,opened){
   return `<details class="whyRow ${c.t}${x.b?' whyBorrowed':''}" data-why-slot="${i+1}" data-card="${c.id}" ${opened.has(c.id)?'open':''}>
    <summary><span class="whyNumber" aria-label="Slot ${i+1}">${i+1}</span>${face(c)}
    <span class="whyCopy"><span class="whyName">${esc(c.n)} ${pinned?'<span class="whyPin">Pinned</span>':''}</span>
-    <span class="whyMeta">${x.b?'Friend · ':''}${esc(c.t)} · ${c.r} · Lv ${x.lv} · ${x.lb} LB</span>
+    <span class="whyMeta">${x.b?'Friend · ':''}${esc(c.t)} · ${c.r} · Lv ${x.lv} · ${x.lb} LB ${tierBadge(c)}</span>
     ${whyStatBadges(x)}
     <span class="whyLead">${esc(lead)}</span></span>${ic('more',16)}</summary>
    <div class="whyText"><p class="whyFit">${esc(whyFit(x,t,target))}</p>
@@ -3120,7 +3179,8 @@ function whyPanel(t,opened){
   <div class="whyIntro"><strong>${esc(t.n)} · ${esc([o.g,o.d,o.s].join(' · '))}</strong>
   <p>${target.wants.length?'Padock looks for your target skills first, then compares training, favoring ':'Training comes first, with the most weight on '}${esc(target.focus[0])} and ${esc(target.focus[1])}. Usable skills come next. Mood Effect matters least.</p>
   ${kit?`<p class="whyKit">${esc(kit)}</p>`:''}
-  <p>${order}</p>${axes.some(k=>target.gap[k])?`<p>${esc(target.note)}</p>`:''}</div>
+  <p>${order}</p>${axes.some(k=>target.gap[k])?`<p>${esc(target.note)}</p>`:''}
+  ${res.team.some(x=>x.tier)?`<p class="tierSource">${tierSource()}</p>`:''}</div>
   ${raceChecks(t)}
   ${res.team.length?whyStarts(t):''}
   ${rows||'<p class="note">Add an eligible support to see its role here.</p>'}
@@ -3336,7 +3396,7 @@ function compareSwap(from,to){
  const changes=(a,b)=>a.skills.map(([id])=>id).filter(id=>!rest.has(id)&&!b.skills.some(([i])=>i===id));
  const gains=changes(to,from),losses=changes(from,to);
  const moves=[3,4,5,6,7,8,1,19,14,9,10,11,12,13,15,16,30,31,17,18,25,26,27,28,2].filter(k=>DB.effects[k]&&from.f[k]!==to.f[k]);
- const heading=(x,label)=>`<div><small>${label} · Lv ${x.lv}</small><b>${esc(x.c.n)}</b><small>${x.c.r} ${x.c.t}</small></div>`;
+ const heading=(x,label)=>`<div><small>${label} · Lv ${x.lv}</small><b>${esc(x.c.n)}</b><small>${x.c.r} ${x.c.t} ${tierBadge(x.c)}</small></div>`;
  const chance=x=>TYPES.indexOf(x.c.t)<5?specialtyChance(x.f[19]).toFixed(1)+'%':'—';
  const odds=chance(from)===chance(to)?'':`<span>Specialty chance¹</span><span>${chance(from)}</span><b>${chance(to)}</b>`;
  const line=(label,skills)=>skills.length?`<div class="compareSkills"><b>${label} · ${skills.length}</b><div>${skillTags(skills,true)}</div></div>`:'';
@@ -3362,7 +3422,7 @@ function cardInfo(id,lv){
  openBox('Featured Cards',`<section class="fc">
  <div class="fc-head">
    <div class="fc-art ${c.t} ${c.r}">${face(c,true)}<span class="fc-rank">${c.r}</span><span class="fc-kind" title="${c.t}" aria-label="${c.t}">${ic(c.t,18)}</span><span class="fc-gems"></span></div>
-   <div class="fc-copy"><div>[${esc(c.title)}]</div><strong>${esc(c.n)}</strong>
+   <div class="fc-copy"><div>[${esc(c.title)}]</div><strong>${esc(c.n)} ${tierBadge(c)}</strong>
     <div class="fc-level">${select('detailLevel',levels,detail.lv,'Preview level')}<b id="fc-cap"></b><small>${c.t}</small></div>
     <div class="fc-progress"><i></i></div>
     ${c.u?`<div class="fc-unique"><b>Unique Perk</b><div class="fc-perk"><strong>${esc(c.title)}</strong><span id="unlock"></span></div>
@@ -3541,6 +3601,7 @@ function coachSnapshot(t){
    fixed:effects(x.f),skillOptions:[...ids].map(id=>skill(id,x))
   };
   if(x.link)facts.scenarioLink=true;
+  if(x.tier)facts.game8TierAt4LB=x.tier;
   if(c.u&&x.lv<c.u)facts.lockedPerkLevel=c.u;
   if(!swap){
    const shared=[...ids].filter(id=>rest.some(y=>y.weighted.some(([i])=>skillFamily(i)===skillFamily(id))));
@@ -3605,6 +3666,7 @@ function coachSnapshot(t){
   race,
   plan:{
    region:DB.region,scenario:DB.scenarios[o.sc].n,priority:o.goal,
+   ...(DB.region==='en'?{game8:'Grandmasters at 4 LB. SS and S preferred, A neutral, B and C fallback. Less influence at lower levels and in other scenarios.'}:{}),
    pool:({mine:'owned',all:'all cards preview',budget:'budget preview'})[o.pool],
    statFocus:target.focus.slice(),conditionalMode:o.mode,recoveryShiftsFocusToPower:target.covered,
    fixedRaceBonusPct:res.team.reduce((n,x)=>n+x.f[15],0),
@@ -3661,7 +3723,7 @@ const coach = (() => {
   const {s,d}=closest,alt=s.bestSwap;
   const other=compareName(s,alt);
   if(d < -1e-6)return 'Revisit slot '+s.slot+'. '+other+' ranks higher than '+s.name+' with the other five held fixed.';
-  const edge={training:'training value',career:'scenario fit',races:'race bonuses',role:'support type balance',
+  const edge={training:'training value',guide:'the Game8 rating',career:'scenario fit',races:'race bonuses',role:'support type balance',
    skills:'skill coverage',recovery:'recovery coverage',mood:'Mood Effect',targets:'your target skills'};
   const keep=edge[alt.currentEdges?.[0]],trade=edge[alt.swapEdges?.[0]];
   const line='Slot '+s.slot+' is the closest call. ';
@@ -3991,9 +4053,21 @@ function metricNames(){return Object.entries(DB.effects).map(([k,[n]])=>[k,n])}
 
 function rows(reset=false){
  let table=$('#table');if(!table)return;
+ const order=$('select[data-k="order"]');
+ if(order){
+  // The comparison headers can also sort by any individual effect.
+  const key=flt.sort+':'+flt.dir;
+  order.querySelector('option[data-column]')?.remove();
+  if(![...order.options].some(option=>option.value===key)){
+   const label=DB.effects[flt.sort]?.[0]||({name:'Name',type:'Type',date:'Release'})[flt.sort]||'Column';
+   const item=new Option(label+(flt.dir>0?' ↑':' ↓'),key);
+   item.dataset.column='';order.add(item)
+  }
+  order.value=key
+ }
  const top=reset?0:table.scrollTop,left=table.scrollLeft;
  const items=CARDS.filter(c=>(!flt.own||inv[c.id])&&(!flt.t||c.t===flt.t)&&(!flt.r||c.r===flt.r)&&cardMatches(c,flt.q)).map(c=>({c,f:stats(c,atPreview(c).lv)}));
- const val=x=>flt.sort==='rarity'?({SSR:3,SR:2,R:1})[x.c.r]:flt.sort==='name'?x.c.n:flt.sort==='type'?x.c.t:flt.sort==='date'?x.c.date:x.f[+flt.sort];
+ const val=x=>flt.sort==='tier'?['','C','B','A','S','SS'].indexOf(facilityTier(x.c)):flt.sort==='rarity'?({SSR:3,SR:2,R:1})[x.c.r]:flt.sort==='name'?x.c.n:flt.sort==='type'?x.c.t:flt.sort==='date'?x.c.date:x.f[+flt.sort];
  items.sort((a,b)=>{const u=val(a),v=val(b);return (typeof u==='string'?u.localeCompare(v):u-v)*flt.dir||b.c.id-a.c.id});
  if(viewStyle==='grid'){cardGrid(items,table,top);return}
  const head=(k,n)=>`<th>${button('sort',k,esc(n)+(flt.sort===String(k)?(flt.dir>0?' ↑':' ↓'):''),'')}</th>`;
@@ -4007,7 +4081,7 @@ function rows(reset=false){
  <td>${enabled(c)?`<input type="checkbox" aria-label="Own ${label}" data-own="${c.id}" ${own?'checked':''}>`:'<small>Upcoming</small>'}</td>
  <td>${own?select('lb:'+c.id,lbs,own.lb,'LB for '+label):'—'}</td>
  <td>${own?DB.region==='ja'?`Lv ${cap(c,own.lb)}`:`<input type="number" aria-label="Level for ${label}" data-level="${c.id}" min="1" max="${cap(c,own.lb)}" value="${own.lv}">`:'—'}</td>
- <td>${type(c)}</td>${keys.map((k,i)=>`<td style="${i===0?'font-weight:800;color:var(--violet)':''}">${f[k]?fmt(f[k],k):'—'}</td>`).join('')}<td>${c.date}</td></tr>`
+ <td>${type(c)}${facilityTier(c)?'<br>'+tierBadge(c):''}</td>${keys.map((k,i)=>`<td style="${i===0?'font-weight:800;color:var(--violet)':''}">${f[k]?fmt(f[k],k):'—'}</td>`).join('')}<td>${c.date}</td></tr>`
  }).join('')}</tbody></table>`:'<div class="empty">No matches. Change your search or filters.</div>';
  table.scrollTop=top;table.scrollLeft=left
 }
@@ -4017,7 +4091,7 @@ function swap(id,skillName=''){
  swapTarget=target;
  const xs=res.replacements.get(id)||[];
  const pool=target.b?'All eligible friend cards, including unowned supports.':o.pool==='mine'?'Your eligible cards at their current levels.':'Eligible cards from your selected pool.';
- openBox(target.b?'Slot 6 · Borrow from a friend':'Swap '+target.c.n,`<p>${pool} Padock holds the other picks fixed and favors target coverage, then stats, skills and Mood Effect. Selecting a card pins it and rebalances the deck.</p>
+ openBox(target.b?'Slot 6 · Borrow from a friend':'Swap '+target.c.n,`<p>${pool} Padock holds the other picks fixed and favors target coverage, then stats, skills and Mood Effect. Selecting a card pins it and rebalances the deck.</p>${tierSource()?'<p class="tierSource">'+tierSource()+'</p>':''}
  <div class="tools swapFilters"><input class="search" id="swapfind" type="search" placeholder="Name or skill" aria-label="Search replacements">${select('swaptype',[['','All types'],...TYPES],'','Filter replacement type')}</div>
  <div class="swapOrder"><strong>${ic('order',16)} Best fit first</strong><span id="swapCount" role="status"></span></div>
  <div id="swaps" class="clip" role="list" aria-label="Replacements ranked by deck fit"></div>`);
@@ -4028,8 +4102,8 @@ function swap(id,skillName=''){
   $('#swapCount').textContent=choices.length+' of '+xs.length+' eligible';
   results.innerHTML=choices.map((x,i)=>`<div class="rowitem swapChoice" role="listitem">
    <span class="swapRank" aria-label="Rank ${i+1}">#${i+1}</span>${face(x.c)}
-   <div class="flexmin"><div class="swapName"><b>${esc(x.c.n)}</b> ${rarity(x.c)} ${i===0?'<span class="bestSwap">Top pick</span>':''}</div>
-   <div class="dim">${x.c.t} · ${esc(x.c.title)} · Lv ${x.lv}</div> ${whyStatBadges(x,true)}
+   <div class="flexmin"><div class="swapName"><b>${esc(x.c.n)}</b> ${rarity(x.c)} ${i===0?'<span class="bestSwap">'+(xs.length===1?'Only option':choices.length===1?'Only match':x.tier==='B'||x.tier==='C'?'Fallback':'Top pick')+'</span>':''}</div>
+   <div class="dim">${x.c.t} · ${esc(x.c.title)} · Lv ${x.lv} ${tierBadge(x.c)}</div> ${whyStatBadges(x,true)}
    <small>${fmt(x.f[1],1)} friendship · ${fmt(x.f[8],8)} training · ${x.f[19]} specialty · ${fmt(x.f[2],2)} mood</small>${changeTargets(target,x)}</div>
    ${button('take',x.c.id,'Select','mini tint','Select '+x.c.n+' · '+x.c.title)}
    <details class="vsOpen" data-vs="${x.c.id}"><summary>Compare effects &amp; skills</summary></details></div>`).join('')||
@@ -4079,6 +4153,7 @@ function about(){
  <p>The planner removes the trainee’s own supports, conflicting group members, and scenario restrictions. It cannot guarantee skill activation, event completion, or exact stat targets. Check the course before committing.</p>
  <p>Course &amp; target skills uses a GameTora snapshot of 138 layouts. Choose a course to check direction, venue, distance, corners and hills. Set weather, season and ground condition to filter incompatible skills. The course diagram shows where late race begins. It does not simulate exact activation timing or predict wins.</p>
  <p>Target skills take priority over the usual rankings while pins and the friend slot stay fixed. The planner looks for as many of the three targets as it can. A source can be an event, hint or trainee skill. Potential defaults to level 5. Skills from inheritance or other events are outside the check.</p>
+ ${tierSource()?`<p class="tierSource">${tierSource()}</p><p>Padock uses the Global ratings for each support type. SS and S get a boost. A is neutral. B and C are fallback picks. Cards outside the list keep their calculated value. Your actual levels, scenario and race still matter. Lower levels and other scenarios reduce the influence of the guide. Pins and skill targets take priority.</p>`:''}
  <h3>3 · Read the stats</h3><p>A trainee’s stars set starting stats and the active unique skill. The planner gives a little less weight to stats gained from extra stars. A support’s stars show its limit breaks (LB). Zero means one copy. Four unlocks the maximum level. The stat tables include fixed unique effects once unlocked. Conditional bonuses are described separately. Specialty Priority affects how often a support trains in its specialty. Its unique bonus stacks multiplicatively. See the <a href="https://uma.guide/guides/support-cards" target="_blank" rel="noreferrer">support effect guide ↗</a> and <a href="https://gametora.com/umamusume/race-mechanics" target="_blank" rel="noreferrer">race mechanics handbook ↗</a>.</p>
  <p>Typical ranking assumes 60% uptime at 80 bond, 40% at full bond, three learned speed skills, facility level 3 and 100,000 fans. Advanced options let you ignore these estimates or use peak bonuses. Not every conditional effect is scored.</p>
  <h3>Local data &amp; credits</h3>
@@ -4200,7 +4275,7 @@ document.addEventListener('click',async e=>{
   case 'race':{let [u,g,m,venue]=v.split('-');const matches=courses.filter(c=>c.track===+venue&&c.g===g&&c.length===+m);
    useTrainee(+u,{g,d:distanceBand(+m),course:matches.length===1?matches[0].id:0});break}
   case 'related':cardInfo(id);break;
-  case 'viewStyle':viewStyle=v;if(v==='grid'&&!['rarity:-1','name:1','date:-1','type:1','8:-1','1:-1','15:-1'].includes(flt.sort+':'+flt.dir)){flt.sort='rarity';flt.dir=-1}library();window.scrollTo(0,0);break;
+  case 'viewStyle':viewStyle=v;if(v==='grid'&&!['rarity:-1','tier:-1','name:1','date:-1','type:1','8:-1','1:-1','15:-1'].includes(flt.sort+':'+flt.dir)){flt.sort='rarity';flt.dir=-1}library();window.scrollTo(0,0);break;
   case 'resetFilter':Object.assign(flt,{q:'',t:'',r:'',own:false,sort:'rarity',dir:-1,lb:'mixed',metric:'8'});library();break;
   case 'why':whyJump(false);break;
   case 'whyBack':whyJump(true);break;
