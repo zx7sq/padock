@@ -846,6 +846,25 @@ html:has(#umaViewer:modal){overflow:hidden}
  .whyTotals{padding:8px 6px}.whyStats .statPill{font-size:11px}
  .whyGrid b{font-size:14px}
 }
+
+
+/* Pair the preset with the same stat colors used by the trainee and support cards. */
+.priorityMenu{display:grid;gap:5px;min-width:0}
+.menuInner .priorityMenu label{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.priorityMenu label span{font-weight:700;font-size:11px;color:var(--muted);letter-spacing:.01em}
+.priorityMenu label i{color:var(--violet);font:800 14px/1 system-ui;margin:0 1px}
+#priorityFocus{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap;line-height:1.3;font-size:12px}
+#priorityFocus small{color:var(--muted);font-size:11px}
+#priorityFocus span{display:inline-flex;align-items:center;gap:3px;font-weight:750;color:var(--ink)}
+#priorityFocus svg{color:var(--dark);stroke-width:2.6}
+[data-theme=night] #priorityFocus svg{color:var(--accent)}
+@media(max-width:380px),(min-width:781px) and (max-width:970px){#priorityFocus{font-size:11px;column-gap:7px}}
+
+
+.whyText .whyMood{font-size:12px;color:var(--muted)}
+.whyIntro .whyKit{border-left:3px solid var(--violet);padding-left:8px;color:var(--ink)}
+.whyText .whyOption{margin-top:9px;line-height:1.5}
+.whyOption .plain{color:var(--violet);font-weight:750;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -1443,11 +1462,11 @@ function starRank(t,value){
  return Number.isInteger(value)&&value>=t.r&&value<=5&&t.stars?.[value]?value:t.r;
 }
 function starUnique(t,rank){return starRank(t,rank)<3&&t.uniques?.length?t.uniques[0]:t.unique}
-function defaultRace(t,rank=t.r){
+function defaultRace(t,rank=t.r,distance=null){
  const unique=starUnique(t,rank);
  // Highest natural rank wins. For ties prefer combinations matching the trainee's own skills.
  let best=null,score=-Infinity;
- for(const g of GROUNDS)for(const d of DISTS)for(const s of STYLES){
+ for(const g of GROUNDS)for(const d of distance?[distance]:DISTS)for(const s of STYLES){
   const o={g,d,s};
   const grades=axes.reduce((z,k)=>z+gradesInOrder.indexOf(gradeOf(t,k,o[k])),0);
   let match=0;
@@ -1508,97 +1527,146 @@ function skillAxes(id,o){
  const valid=k.routes?.length?k.routes.filter(r=>accepts(r,o)):[k];
  return axes.filter(axis=>valid.some(r=>r[axis]?.includes(o[axis])));
 }
+// Distance presets emphasize the main training stats a little more than Balanced.
+// Entries follow Speed, Stamina, Power, Guts, Wit. These are planner weights.
+const distancePlans={
+ Sprint:{weights:[1.32,.23,1.19,.94,.86],focus:[0,2,3]},
+ Mile:  {weights:[1.23,.49,1.09,.71,1.01],focus:[0,2,4]},
+ Medium:{weights:[1.16,1.01,.91,.67,1.06],focus:[0,4,1]},
+ Long:  {weights:[1.12,1.4,.78,.73,.96],focus:[1,0,4]}
+};
 function raceTarget(o){
  const t=DB.trainees[o.id],grades={},gap={};
  for(const k of axes){
   grades[k]=gradeOf(t,k,o[k]);
-  // A shortfall changes the balance of priorities, not the actual aptitude.
   gap[k]=Math.min(3,Math.max(0,gradesInOrder.indexOf(grades[k])-1));
  }
  const long=o.d==='Long',med=o.d==='Medium',short=o.d==='Sprint',fast=short||o.d==='Mile';
  const back=['Late Surger','End Closer'].includes(o.s),front=o.s==='Front Runner';
- const dirt=o.g==='Dirt',safe=o.goal==='endurance';
- const weights=[1+gap.d*.09,long?1.2:med?.88:.35,
-   (fast||back?1.04:.85)+(dirt?.1:0)+gap.g*.1,fast?.75:.55,.95+gap.s*.09+(front?.08:0)];
- // Credit extra starting stats modestly against the training need for each attribute.
- const base=t.stars?.[starRank(t,o.stars)]||t.base;
- const gains=base.map((v,i)=>Math.max(0,v-t.base[i]));
- gains.forEach((gain,i)=>weights[i]*=1-Math.min(.1,gain/500));
+ const dirt=o.g==='Dirt',safe=o.goal==='endurance',preset=DISTS.includes(o.goal);
+ const rank=starRank(t,o.stars),unique=starUnique(t,rank);
+ const native=new Set([...t.skills,unique].filter(id=>relevant(id,o)));
+ const major=kind=>[...native].filter(id=>DB.skills[id].k===kind&&(id===unique||DB.skills[id].r===2));
+ const heals=major('Recovery'),accel=major('Acceleration');
+ const plan=distancePlans[o.d],weights=plan.weights.slice();
+ // With two or more recovery options, leave room to train Power for the finish.
+ const covered=(long||med)&&!safe&&heals.length>=2;
+ if(covered){weights[1]*=.91;weights[2]+=.2}
+ // Give distance presets stronger specialization but keep natural growth, stars and race settings relevant.
+ if(preset)plan.focus.forEach((i,j)=>weights[i]*=[1.18,1.12,1.06][j]);
+ weights[0]+=gap.d*.09;
+ weights[1]+=safe?.34:0;
+ weights[2]+=(back?.12:0)+(dirt?.14:0)+gap.g*.1;
+ weights[4]+=gap.s*.09+(front?.1:0);
+ const base=t.stars?.[rank]||t.base,gains=base.map((v,i)=>Math.max(0,v-t.base[i]));
+ gains.forEach((gain,i)=>weights[i]*=(1-Math.min(.1,gain/500))*(1-t.growth[i]*.004));
  const lower=['d','g','s'].filter(k=>gap[k]>0);
- const focus=long?'Stamina and recovery':med?'Speed and sustained pace':back?'Power and acceleration':'Speed and acceleration';
+ const focus=weights.map((_,i)=>i).sort((a,b)=>weights[b]-weights[a]).slice(0,3).map(i=>TYPES[i]);
  const note=lower.length?
    'Use inheritance for '+lower.map(k=>o[k]+' '+grades[k]).join(', ')+'. Supports cannot raise aptitude grades.':
-   focus+' take priority for '+o.d.toLowerCase()+' races.';
- return {grades,gap,weights,gains,long,med,short,fast,back,front,dirt,safe,note};
+   focus[0]+' and '+focus[1]+' get the most weight for this '+o.d+' build.';
+ return {grades,gap,weights,gains,long,med,short,fast,back,front,dirt,safe,preset,focus,native,heals,accel,covered,note};
 }
 const mean=(a)=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
-// The sidebar uses the same level-specific stat values and race weights as Auto Select.
+const statRate={bonus:5.8,initial:.052};
+const trainingRates={1:.48,8:.80,14:.24,19:.18,25:.13,26:.17,27:.17,28:.35,31:1.36,32:.055,33:2};
+const moodValue=v=>Math.min(.7,v*.009);
+const skillPointValue=v=>Math.min(4,v*2.55);
+const raceBonusRate=sc=>sc===4?1.4:.25;
+const overlapDiscount=.77;
 function statValue(v,i,weight){
- return (v[3+i]*4.1+v[i+9]*.066)*weight
+ return (v[3+i]*statRate.bonus+v[i+9]*statRate.initial)*weight
 }
 function rankCard(c,rec,b,o,target=raceTarget(o)){
- const tr=DB.trainees[o.id],l=rec.lv,f=stats(c,l),v=stats(c,l,o.mode);
- const {long,med,weights:w,gap}=target;
+ const l=rec.lv,f=stats(c,l),v=stats(c,l,o.mode);
+ const {long,med,weights:w,gap,native,heals,accel}=target;
  const teach=[...new Set(c.e.concat(c.h))].filter(i=>relevant(i,o));
  const tags=new Map(teach.map(id=>[id,skillAxes(id,o)]));
+ // Count only new, compatible skills. A precise distance + style match can
+ // fill a missing role, but a long list of generic hints has diminishing value.
  const assess=id=>{
+  if(native.has(id))return 0;
   const k=DB.skills[id],gold=k.r===2,tag=tags.get(id);
-  let x=({Acceleration:3.0+.26*gap.g,Velocity:2.4+.22*gap.d,
-   Recovery:long?3.4:med?2.6:.5,Passive:1.15,Debuff:.6,Other:.92})[k.k]??.9;
-  if(tag.length)x*=1.38+.2*(tag.length-1)+(tag.includes('g')?.2:0);
-  if(gold)x*=3;
-  if(!c.e.includes(id))x*=Math.min(.92,.41+v[17]*.045+v[18]*.002);
-  if(tr.skills.includes(id))x*=.35;
+  const distance=tag.includes('d'),style=tag.includes('s');
+  let x=({Acceleration:2.8+.2*gap.g,Velocity:2.15+.15*gap.d,
+   Recovery:long?2.65:med?1.85:.5,Passive:1.1,Debuff:.5,Other:.85})[k.k]??.85;
+  if(distance)x*=1.45;
+  if(style)x*=1.22;
+  if(tag.includes('g'))x=x*1.3+1;
+  if(gold)x*=2.15;
+  if(k.k==='Recovery')x*=heals.length>=2?.07:heals.length?.3:1;
+  if(k.k==='Acceleration'){
+   if(accel.length)x*=.55;
+   else if(distance&&style)x*=1.48;
+   else if(long&&!distance)x*=.63;
+  }
+  if(!c.e.includes(id))x*=Math.min(.85,.38+v[17]*.042+v[18]*.002);
   return x;
  };
- const skills=teach.map(i=>[i,assess(i)]).sort((a,b)=>b[1]-a[1]);
+ const skills=teach.map(i=>[i,assess(i)]).sort((a,b)=>b[1]-a[1]||a[0]-b[0]);
  const fit={g:[],s:[],d:[],best:null,reason:''};
  for(const [id] of skills)for(const axis of tags.get(id))fit[axis].push(id);
- fit.best=fit.g[0]??skills.find(([id])=>tags.get(id).length)?.[0]??skills[0]?.[0]??null;
- if(fit.best!=null){
-  const k=DB.skills[fit.best],match=tags.get(fit.best).map(a=>o[a]);
-  fit.reason=(match.length?match.join(' · '):k.k==='Other'?'Skill':k.k)+' '+(c.e.includes(fit.best)?'event':'hint');
- }else fit.reason=c.t+' training support';
- const hasRec=teach.some(i=>DB.skills[i].k==='Recovery'&&DB.skills[i].r===2);
  const gold=teach.filter(i=>DB.skills[i].r===2);
- const training=v[1]*.49+v[8]*1.05+v[2]*.115+v[19]*.145+v[14]*.31+v[30]*5+v[31]*1.36
-  +w.reduce((s,m,i)=>s+statValue(v,i,m),0)+v[25]*.13+v[26]*.17+v[27]*.17+v[28]*.35
-  +v[32]*.055+v[33]*2;
- const race=v[15]*(o.sc===4?1.4:.29)+v[16]*.029;
- const hints=v[17]*.76+v[18]*.033;
- const skillWeight=o.goal==='skills'?1.6:o.goal==='stats'?.43:1;
+ const hasRec=gold.some(i=>!native.has(i)&&DB.skills[i].k==='Recovery');
+ const training=Object.entries(trainingRates).reduce((sum,[i,rate])=>sum+v[i]*rate,0)
+  +w.reduce((sum,m,i)=>sum+statValue(v,i,m),0);
+ const race=v[15]*raceBonusRate(o.sc)+v[16]*.022;
+ const mood=moodValue(v[2]);
+ const skillWeight=o.goal==='skills'?1.12:o.goal==='stats'?.42:1;
  const link=DB.scenarios[o.sc]?.link?.includes(c.cid)||false;
  let scenario=link?3:0;
  if(o.sc===5&&c.id===30137)scenario+=42;
  if(o.sc===3&&c.cid===9008)scenario+=c.r==='SSR'?56:44;
  if(o.sc===2&&c.cid===9006)scenario+=c.r==='SSR'?44:34;
  if(o.sc===1&&c.cid===9004)scenario+=12;
- if(o.sc===3)scenario+=v[30]*2+v[19]*.045;
+ if(o.sc===3)scenario+=v[19]*.045;
  if(o.sc>5&&link&&(c.t==='Pal'||c.t==='Group'))scenario+=c.t==='Pal'?56:36;
  if(c.t==='Pal')scenario+=10;
- const high=c.special&&l>=c.u&&o.mode!=='base';
- if(high&&[30116,30090].includes(c.id))scenario+=3;
- if(high&&c.id===30146)scenario+=5;
- const weighted=skills.slice(0,7).map(([i,z])=>[i,z*skillWeight]);
- const direct=axes.map(k=>fit[k].filter(i=>!tr.skills.includes(i)));
- const score=training+race+scenario+skillWeight*hints+weighted.reduce((a,b)=>a+b[1],0);
- return {c,b,lv:l,lb:rec.lb,f,v,skills,gold,hasRec,score,link,training,scenario,skillWeight,fit,weighted,direct};
+ // Deck-wide effects depend on the unlocked perk, irrespective of the support ID.
+ if(l>=c.u&&o.mode!=='base')for(const effect of c.rawUnique?.effects||[]){
+  if(effect.type===105)scenario+=effect.value*6*statRate.initial;
+  if(effect.type===115&&effect.value===14)scenario+=effect.value_1*5*trainingRates[14];
+ }
+ // Keep the training value of a card even when it has no useful skills.
+ // Skill points can fund any skill. Hints only score when their skills fit.
+ const decay=[1,.32,.16,.08,.04];
+ const weighted=[];
+ let remaining=Math.min(14,training*.24);
+ for(const [id,points] of skills){
+  if(points<=0||weighted.length>=decay.length||remaining<=0)break;
+  const credit=Math.min(remaining,points*decay[weighted.length]);
+  weighted.push([id,credit*skillWeight]);remaining-=credit
+ }
+ fit.best=weighted[0]?.[0]??null;
+ if(fit.best!=null){
+  const k=DB.skills[fit.best],match=tags.get(fit.best).map(a=>o[a]);
+  fit.reason=(match.length?match.join(' · '):k.k==='Other'?'Skill':k.k)+' '+(c.e.includes(fit.best)?'event':'hint');
+ }else fit.reason=c.t+' training support';
+ // Small one-off credits go to the first useful match for each race setting.
+ // More hints with the same restriction never stack this credit.
+ const coverage=axes.reduce((mask,k,i)=>weighted.some(([id])=>tags.get(id).includes(k))?mask|(1<<i):mask,0);
+ const skillBase=skillPointValue(v[30])*skillWeight;
+ const skillScore=skillBase+weighted.reduce((sum,[,z])=>sum+z,0);
+ const score=training+race+scenario+skillScore+mood;
+ return {c,b,lv:l,lb:rec.lb,f,v,skills,gold,hasRec,score,link,training,scenario,race,mood,skillScore,skillWeight,coverage,fit,weighted};
 }
 function roleValues(o,target=raceTarget(o)){
- const g=DB.trainees[o.id].growth,{long,med,short,fast,back,front,dirt,safe,gap}=target;
+ const g=DB.trainees[o.id].growth,{long,med,short,fast,back,front,dirt,safe,gap,heals,preset,covered,accel}=target;
  const flexible=[1,2,4].includes(o.sc);
+ const strong=preset?1:0;
  return {
-  Speed:[64+gap.d*3,46+gap.d*3,(flexible?17-g[0]*.44:5-g[0]*.31)+gap.d*4,-28],
-  Stamina:[(long?62:med?42:short?-10:0)+(safe?22:0)-g[1]*.23,(long?25:med?0:-18)+(safe?20:0)-g[1]*.44,-27],
-  Power:[(fast?30:med?15:5)+(back?8:0)+(dirt?5:0)+gap.g*5-g[2]*.3,-10,-32],
-  Guts:[(short?32:fast?26:10)-g[3]*.23,o.sc===4?5:-14,-25],
-  Wit:[54+gap.s*3,(long?30:38)-g[4]*.26+(o.sc===3?6:0)+gap.s*4+(front?3:0),-6,-32],
+  Speed:[64+gap.d*3,46+gap.d*3,(flexible?17-g[0]*.44:5-g[0]*.31)+gap.d*4+(fast?strong*6:0),-28],
+  Stamina:[(long?62:med?41:short?-10:0)+(safe?22:0)-g[1]*.23,
+    (long?30+strong*9-Math.min(heals.length,2)*8:med?0:-18)+(safe?20:0)-g[1]*.44,-27],
+  Power:[(fast?35:med?18:8)+(back?8:0)+(dirt?5:0)+gap.g*5-g[2]*.3+(fast?strong*6:0)+(covered?(back&&!accel.length?25:15):0),-10,-32],
+  Guts:[(short?36+strong*8:fast?20:8)-g[3]*.23,o.sc===4?5:-14,-25],
+  Wit:[54+gap.s*3,(short?22:long?29:36)+(!short&&!long?strong*5:0)-g[4]*.26+(o.sc===3?6:0)+gap.s*4+(front?3:0),-6,-32],
   Pal:[0,-44],Group:[0,-38]
  };
 }
 const ownMax=5;
 function build(o,inv={},explain=false){
- const target=raceTarget(o),role=roleValues(o,target),tr=DB.trainees[o.id],all=[],sky=[],held=[];
+ const target=raceTarget(o),role=roleValues(o,target),all=[],sky=[],held=[];
  const pool=CARDS.filter(c=>eligible(c,o));
  for(let c of pool){
   const rec=levelFor(c,false,o,inv);
@@ -1616,33 +1684,25 @@ function build(o,inv={},explain=false){
  const availableRoles=new Set(all.map(x=>x.c.cid));
  const roleFraction=Math.min(1,availableRoles.size/ownMax);
  const loanPriority=x=>x.scenario+x.score*.12+(x.link?5:0);
- const hasRecovery=tr.skills.some(i=>DB.skills[i]?.k==='Recovery'&&DB.skills[i].r===2&&relevant(i,o));
- const recovery=(o.d==='Long'?21:o.d==='Medium'?12:0)+(o.goal==='endurance'?14:0);
- // Reward distinct, race-specific skills. A generic skill can be useful but
- // never counts as explicit coverage of any one aptitude.
- const coverage=[[13,5,2],[6,3,1],[7,3,1]];
- const coverageWeight=o.goal==='skills'?1.35:o.goal==='stats'?.5:1;
+ const hasRecovery=target.heals.length>0;
+ const recovery=(o.d==='Long'?4:o.d==='Medium'?2:0)+(target.safe?4:0);
  const pick=(a,x,report)=>{
   const type=x.c.t,initial=target.gains[TYPES.indexOf(type)]||0;
   const bonus=(role[type][a.ct[type]||0]??-52)-initial*.06;
   let value=x.score+(x.b&&bonus>0?bonus*roleFraction:bonus);
   if(report)report.role=value-x.score;
-  for(const [id,z] of x.weighted)if(a.taught.has(id))value-=.77*Math.min(z,a.taught.get(id));
-  for(let k=0;k<3;k++){
-   let n=a.cover[k];if(n>=3)continue;
-   for(const id of x.direct[k])if(!a.known.has(id)){
-    value+=coverageWeight*coverage[k][n++];if(n===3)break;
-   }
-  }
+  for(const [id,z] of x.weighted)if(a.taught.has(id))value-=overlapDiscount*Math.min(z,a.taught.get(id));
+  const filled=x.coverage&~a.coverage;
+  if(filled)value+=x.skillWeight*((filled&1?1.5:0)+(filled&2?1:0)+(filled&4?1.5:0));
   if(report){
    report.training=x.training;
    report.career=x.scenario;
-   report.races=x.f[15]*(o.sc===4?1.4:.29)+x.f[16]*.029;
-   report.skills=value-report.role-report.training-report.career-report.races;
+   report.races=x.race;
+   report.mood=x.mood;
+   report.skills=value-report.role-report.training-report.career-report.races-report.mood;
   }
   const beforeRecovery=value;
-  if(x.hasRec)value+=recovery*(a.rec?o.d==='Long'&&a.rec===1?.24:0:1);
-  if(x.c.id===30016&&x.hasRec&&recovery&&!a.rec)value+=4;
+  if(x.hasRec&&!a.rec)value+=recovery*x.skillWeight;
   const beforeRaces=value;
   if(o.sc===4&&a.race<50)value+=Math.min(50-a.race,x.f[15])*.9;
   if(report){
@@ -1658,16 +1718,11 @@ function build(o,inv={},explain=false){
   const ct={...a.ct,[x.c.t]:(a.ct[x.c.t]||0)+1};
   if(['Group','Pal'].includes(x.c.t))ct.special=(ct.special||0)+1;
   const taught=new Map(a.taught);for(const [id,z] of x.weighted)taught.set(id,Math.max(taught.get(id)||0,z));
-  const known=new Set(a.known),cover=a.cover.slice();
-  for(let k=0;k<3;k++)for(const id of x.direct[k]){
-   if(!a.known.has(id))cover[k]++;
-   known.add(id);
-  }
   const team=a.team.concat(x);
   const seen=new Set(a.seen);for(const i of x.c.members)seen.add(i);
-  return {team,ct,taught,known,cover,seen,rec:a.rec+Number(x.hasRec),race:a.race+x.f[15],score:a.score+value,own:a.own+Number(!x.b),br:a.br||x.b};
+  return {team,ct,taught,seen,coverage:a.coverage|x.coverage,rec:a.rec+Number(x.hasRec),race:a.race+x.f[15],score:a.score+value,own:a.own+Number(!x.b),br:a.br||x.b};
  };
- const empty={team:[],ct:{},seen:new Set(),taught:new Map(),known:new Set(),cover:[0,0,0],rec:+hasRecovery,race:0,score:0,own:0,br:false};
+ const empty={team:[],ct:{},coverage:0,seen:new Set(),taught:new Map(),rec:target.heals.length,race:0,score:0,own:0,br:false};
  let start=empty;
  for(const x of held)start=insert(start,x,pick(start,x));
  const sorted=arr=>arr.sort((x,y)=>y.score-x.score||x.c.id-y.c.id);
@@ -1715,7 +1770,7 @@ function build(o,inv={},explain=false){
   if(o.mode!=='base')for(const x of a.team){
    if(x.lv<x.c.u)continue;
    const min=x.c.special?.minTypes??({30085:5,30088:4})[x.c.id];
-   if(min&&x.c.special?.max?.[8])z+=((types>=min?x.c.special.max[8]:0)-(x.v[8]-x.f[8]))*1.05;
+   if(min&&x.c.special?.max?.[8])z+=((types>=min?x.c.special.max[8]:0)-(x.v[8]-x.f[8]))*trainingRates[8];
   }
   return z;
  };
@@ -1788,7 +1843,7 @@ function build(o,inv={},explain=false){
   if(possible.length){const [own,guest]=possible[0];team=team.map(x=>x===own?guest:x)}
  }
  team.sort((x,y)=>Number(x.b)-Number(y.b)||TYPES.indexOf(x.c.t)-TYPES.indexOf(y.c.t)||y.score-x.score);
- const fit={grades:target.grades,note:target.note};
+ const fit={grades:target.grades,note:target.note,target};
  for(const k of axes)fit[k]=[...new Set(team.flatMap(x=>x.fit[k]))];
  const ordinary=team.filter(x=>!x.b),guest=team.find(x=>x.b)||null;
  const slots=Array.from({length:ownMax},(_,i)=>ordinary[i]||null).concat(guest);
@@ -1820,7 +1875,7 @@ function build(o,inv={},explain=false){
   if(!alt||held.includes(current))continue;
   const a={},b={},difference=evaluate(current,a)-evaluate(alt,b);
   const factor=Object.keys(a).sort((l,r)=>(a[r]-b[r])-(a[l]-b[l]))[0];
-  comparisons.set(current.c.id,{alt,difference,factor})
+  comparisons.set(current.c.id,{alt,difference,factor,parts:a,other:b})
  }
  return {team,slots,guest,held,all,sky,hasRecovery,fit,comparisons,replacements};
 }
@@ -2065,9 +2120,14 @@ function profile(id=o.id){
  <details class="expand"><summary>Character profile</summary>${biography(t.cid)}</details>
  <details class="expand"><summary>Other outfits &amp; related supports</summary><div class="list">${UMAS.filter(x=>x.cid===t.cid&&x.id!==t.id).map(x=>`<div class="rowitem">${face(x)} <b>${esc(x.title)}</b>${button('detailUma',x.id,'Stats','mini tint push')}</div>`).join('')}${CARDS.filter(x=>x.members.includes(t.cid)).map(c=>`<div class="rowitem">${face(c)}<span class="flexmin">${esc(c.n)} · ${esc(c.title)}</span>${rarity(c)}${button('related',c.id,'Card','mini')}</div>`).join('')}</div></details>`)
 }
+function setTraineeRace(id,overrides={}){
+ const t=DB.trainees[id];
+ const distance=overrides.d||(DISTS.includes(o.goal)?o.d:null);
+ Object.assign(o,{id,...defaultRace(t,selectedRank(t),distance)},overrides)
+}
 function useTrainee(id,overrides={}){
- const t=DB.trainees[id];if(!enabled(t))return;
- Object.assign(o,{id,...defaultRace(t,selectedRank(t))},overrides);
+ if(!enabled(DB.trainees[id]))return;
+ setTraineeRace(id,overrides);
  go('plan')
 }
 
@@ -2097,6 +2157,19 @@ function playingCard(c,lb,lv,hero){
 function sectionTitle(text,extra=''){return `<div class="sect"><strong>${text}</strong><i></i>${extra}</div>`}
 function paneTitle(text,extra=''){return `<div class="ribbon"><h1>${text}</h1>${extra}</div>`}
 function headband(title,extra){return `<div class="headband"><h2>${title}</h2>${extra}</div>`}
+const priorityChoices=[['balanced','Balanced'],['endurance','More stamina & recovery'],['skills','Skill coverage'],['stats','Training stats']];
+function priorityMenu(){
+ const preset=DISTS.includes(o.goal);
+ const focus=res.fit.target.focus;
+ return `<div class="full priorityMenu">
+  <label for="goalSelect">Priority <span>Stats <i>›</i> Skills <i>›</i> Mood</span></label>
+  <select data-k="goal" id="goalSelect" aria-label="Priority" aria-describedby="priorityFocus">
+   <optgroup label="Distance presets">${options(DISTS,o.goal)}</optgroup>
+   <optgroup label="Other priorities">${options(priorityChoices,o.goal)}</optgroup>
+  </select>
+  <div id="priorityFocus" aria-live="polite" aria-atomic="true"><small>${preset?'Stat focus':esc(o.d)+' focus'}</small>${focus.map(n=>`<span class="${n}">${ic(n,13)}${n}</span>`).join('')}</div>
+ </div>`
+}
 function goals(t,opened){
  const f=(key,a,label,cl='')=>`<label class="${cl}">${label}${select(key,a,o[key],label)}</label>`;
  const graded=(vals,i)=>vals.map((v,n)=>[v,v+'  ·  '+t.ap[n+i]]);
@@ -2110,7 +2183,7 @@ function goals(t,opened){
  <div class="form">
  <div class="pair full">${f('g',graded(GROUNDS,0),'Track type')}${f('d',graded(DISTS,2),'Distance')}</div>
  <div class="pair full">${f('s',graded(STYLES,6),'Position')}${f('sc',sc.map(i=>[i,DB.scenarios[i].n]),'Career scenario')}</div>
- ${f('goal',[['balanced','Balanced'],['endurance','More stamina & recovery'],['skills','Skill coverage'],['stats','Training stats']],'Priority','full')}
+ ${priorityMenu()}
  </div>
  ${sectionTitle('Support Cards',button('nav','library',count(inv)+' owned '+ic('more',13),'plain small'))}
  <div class="form"><div class="${o.pool==='mine'?'full':'pair full'}">
@@ -2158,10 +2231,13 @@ function slot(x,n){
 }
 function deckReview(){
  const t=DB.trainees[o.id];
- openBox('Deck Details',`${fitPanel()}${res.team.length?whyStarts(t):''}${res.team.map(x=>`<div class="rowitem">${face(x.c)}<div class="flexmin"><b>${esc(x.c.n)}</b> ${rarity(x.c)} · Lv ${x.lv}${x.b?' · Slot 6 · Friend':''}${whyStatBadges(x,true)}<div class="dim">${reason(x)}</div><div class="dim">${fmt(x.f[1],1)} friendship · ${fmt(x.f[8],8)} training · ${num(x.f[19])} priority</div></div>${button('info',x.c.id,'Details','mini')}</div>`).join('')}${res.team.length?summary(t,res.team):'<p>Choose some eligible supports first.</p>'}`)
+ openBox('Deck Details',`${fitPanel()}${res.team.length?whyStarts(t):''}${res.team.map(x=>`<div class="rowitem">${face(x.c)}<div class="flexmin"><b>${esc(x.c.n)}</b> ${rarity(x.c)} · Lv ${x.lv}${x.b?' · Slot 6 · Friend':''}${whyStatBadges(x,true)}<div class="dim">${reason(x)}</div><div class="dim">${fmt(x.f[1],1)} friendship · ${fmt(x.f[8],8)} training · ${num(x.f[19])} specialty · ${fmt(x.f[2],2)} mood</div></div>${button('info',x.c.id,'Details','mini')}</div>`).join('')}${res.team.length?summary(t,res.team):'<p>Choose some eligible supports first.</p>'}`)
 }
 function plan(animate=true){
  const scroll=main.querySelector('.deck')?$('.menuPane')?.scrollTop||0:0;
+ // The distance grade, scoring profile and controls always describe the same race.
+ if(DISTS.includes(o.goal))o.goal=o.d;
+ else if(!priorityChoices.some(([key])=>key===o.goal))o.goal='balanced';
  const t=DB.trainees[o.id];o.stars=selectedRank(t);res=build(o,inv,true);
  const opened=new Set($$('#deckWhy details[open]').map(el=>+el.dataset.card));
  o.pin=res.held.map(x=>({id:x.c.id,b:x.b}));const team=res.team;
@@ -2499,7 +2575,7 @@ function whyStatBadges(x,onlyStats=false){
  });
  if(!items.length&&onlyStats)return '';
  if(!items.length){
-  for(const [k,label] of [[8,'Training Effectiveness'],[1,'Friendship Bonus'],[14,'Starting bond'],[19,'Specialty Priority'],[28,'Energy Cost Reduction'],[15,'Race Bonus'],[2,'Mood Effect'],[30,'Skill Point Bonus']]){
+  for(const [k,label] of [[8,'Training Effectiveness'],[1,'Friendship Bonus'],[14,'Starting bond'],[19,'Specialty Priority'],[28,'Energy Cost Reduction'],[15,'Race Bonus'],[30,'Skill Point Bonus'],[2,'Mood Effect']]){
    if(f[k]>0)items.push(badge('statOther',label,f[k],DB.effects[k][1]));
    if(items.length>=2)break
   }
@@ -2573,13 +2649,13 @@ function whyDelta(x,target){
  if(!alt)return '';
  const changes=[];
  for(const [i,type] of whyTypes.entries()){
-  for(const [k,name,weight] of [[i+3,type+' Bonus',4.1],[i+9,'Initial '+type,.066]]){
+  for(const [k,name,weight] of [[i+3,type+' Bonus',statRate.bonus],[i+9,'Initial '+type,statRate.initial]]){
    const diff=alt.f[k]-x.f[k];
    if(diff)changes.push({k,name,diff,weight:Math.abs(diff)*weight*target.weights[i]})
   }
  }
  if(!changes.length){
-  for(const [k,weight] of [[8,1.05],[1,.49],[19,.145],[14,.31],[2,.115]]){
+  for(const [k,weight] of [[8,trainingRates[8]],[1,trainingRates[1]],[19,trainingRates[19]],[14,trainingRates[14]],[2,moodValue(1)]]){
    const diff=alt.f[k]-x.f[k];
    if(diff)changes.push({k,name:DB.effects[k][0],diff,weight:Math.abs(diff)*weight})
   }
@@ -2600,19 +2676,13 @@ function whyRole(x,t,target,others){
  if(x.link)return 'Has a scenario link for '+sc+', so this career gives the card extra weight.';
  if(o.sc===4&&x.f[15]&&others.reduce((s,y)=>s+y.f[15],0)<50)
   return 'Adds '+num(x.f[15])+'% Race Bonus toward the planner’s 50% target in '+sc+'.';
- if(x.hasRec&&!res.hasRecovery&&!others.some(y=>y.hasRec)&&(target.long||target.med||target.safe))
-  return 'Your only support offering a compatible gold recovery skill for this race.';
+ if(type==='Power'&&target.covered)return t.n+' already has recovery options, so this slot can focus on Power for acceleration.';
  const focus=whyStatFocus(x,target),stat=whyTypes[focus];
- if(focus!=null&&o.goal!=='skills'&&(o.goal==='stats'||res.comparisons?.get(x.c.id)?.factor==='training'||x.f[3+focus]>0&&stat!==type)){
+ if(focus!=null){
   if(x.f[9+focus]&&x.f[3+focus])return 'Boosts '+stat+' at career start and again when you train together.';
   if(x.f[3+focus]&&stat!==type)return 'Fills a '+type+' slot while also boosting '+stat+' in training.';
   if(x.f[9+focus])return 'Gives '+t.n+' a head start in '+stat+' before the first training session.';
   if(others.length&&others.every(y=>y.f[3+focus]<x.f[3+focus]))return 'Provides the largest fixed '+stat+' Bonus in this deck.'
- }
- const unique=x.weighted.find(([id])=>skillAxes(id,o).length&&!t.skills.includes(id)&&!others.some(y=>y.skills.some(([k])=>id===k)));
- if(unique&&others.length&&(o.goal==='skills'||!peers.length||res.team.indexOf(x)<res.team.indexOf(peers[0]))){
-  const id=unique[0],match=skillAxes(id,o).map(k=>o[k]).join(' and ');
-  return 'Only this card in the deck offers '+DB.skills[id].n+' for '+match+'.'
  }
  if(type==='Speed'){
   if(target.gap.d)return 'Extra Speed training is a priority at '+o.d+' aptitude '+res.fit.grades.d+'.';
@@ -2640,15 +2710,20 @@ function whySkill(x,t,target,others){
  const overlap=i=>others.some(y=>y.skills.some(([id])=>id===i));
  const needsRecovery=!res.hasRecovery&&!others.some(y=>y.hasRec)&&(target.long||target.med||target.safe);
  const recovery=needsRecovery?x.gold.find(i=>DB.skills[i].k==='Recovery'):null;
- const ids=x.weighted.map(([i])=>i);
- const fresh=ids.filter(i=>!t.skills.includes(i)&&!overlap(i));
- const id=recovery??fresh.find(i=>skillAxes(i,o).length)??fresh[0]??ids[0];
- if(!id)return 'The planner found no matching skill here, so the value comes from training or career bonuses.';
+ const useful=x.weighted.map(([id,value])=>{
+  const shared=Math.max(0,...others.map(y=>y.weighted.find(([k])=>k===id)?.[1]||0));
+  return [id,value-overlapDiscount*Math.min(value,shared)]
+ }).sort((a,b)=>b[1]-a[1]);
+ const id=recovery??useful[0]?.[0];
+ if(!id){
+  if(x.skills.length&&x.skills.every(([i])=>target.native.has(i)))return 'This outfit already has access to the matching skills. They add no extra skill credit.';
+  return 'No extra skill credit here. The card keeps its full training value.'
+ }
  const sk=DB.skills[id],tags=skillAxes(id,o).map(k=>o[k]),via=x.c.e.includes(id)?'an event':'a hint';
  const benefit={Velocity:'speed',Acceleration:'acceleration',Recovery:'recovery',Debuff:'a debuff',Passive:'a passive bonus'}[sk.k];
  const match=tags.length?' for '+tags.join(' and '):'';
  let line=sk.n+' can come from '+via+(benefit?' and offers '+benefit:'')+match+'.';
- if(t.skills.includes(id))line+=' '+t.n+' already has access to it, so it counts less.';
+ if(sk.k==='Recovery'&&target.heals.length)line+=' '+t.n+' already has recovery options, so this adds less value.';
  else if(overlap(id))line+=' Another support can also teach it.';
  else if(others.length&&!tags.length)line+=' No other selected support offers it.';
  return line
@@ -2657,15 +2732,14 @@ function whySkill(x,t,target,others){
 function whyEffect(x){
  // Show level-specific, unconditional values even when the planner estimates conditional perks.
  const f=x.f,values=[
-  [f[8]*1.05,num(f[8])+'% Training Effectiveness'],
-  [f[1]*.49,num(f[1])+'% Friendship Bonus'],
-  [f[19]*.145,num(f[19])+' Specialty Priority'],
-  [f[14]*.31,num(f[14])+' starting bond'],
-  [f[30]*5,'+'+num(f[30])+' Skill Point Bonus'],
-  [f[15]*(o.sc===4?1.4:.29),num(f[15])+'% Race Bonus'],
-  [f[28]*.35,num(f[28])+'% Energy Cost Reduction'],
-  [f[31]*1.36,'+'+num(f[31])+' Wit Friendship Recovery'],
-  [f[2]*.115,num(f[2])+'% Mood Effect']
+  [f[8]*trainingRates[8],num(f[8])+'% Training Effectiveness'],
+  [f[1]*trainingRates[1],num(f[1])+'% Friendship Bonus'],
+  [f[19]*trainingRates[19],num(f[19])+' Specialty Priority'],
+  [f[14]*trainingRates[14],num(f[14])+' starting bond'],
+  [skillPointValue(f[30]),'+'+num(f[30])+' Skill Point Bonus'],
+  [f[15]*raceBonusRate(o.sc),num(f[15])+'% Race Bonus'],
+  [f[28]*trainingRates[28],num(f[28])+'% Energy Cost Reduction'],
+  [f[31]*trainingRates[31],'+'+num(f[31])+' Wit Friendship Recovery']
  ].filter(([v])=>v>0).sort((a,b)=>b[0]-a[0]);
  if(!values.length)return x.c.u&&x.lv<x.c.u?'The unique perk unlocks at level '+x.c.u+'.':'The planner uses this card’s level and available skills.';
  return 'At level '+x.lv+' it gives '+values.slice(0,2).map(v=>v[1]).join(' and ')+'.'
@@ -2691,15 +2765,20 @@ function whyPlace(x,i){
 function whyAlternative(x){
  const comp=res.comparisons.get(x.c.id);
  if(!comp)return 'No other eligible '+(x.b?'friend':'personal')+' card fits with the remaining picks.';
- const {alt,difference,factor}=comp;
+ const {alt,difference,factor,parts,other}=comp;
  const name=alt.c.n===x.c.n?alt.c.n+' · '+alt.c.title:alt.c.n;
  if(Math.abs(difference)<1e-6)return name+' scores equally well with the other picks fixed.';
  if(difference<0)return name+' scores higher in a direct swap. Try it if you want to keep the other picks fixed.';
+ const skillEdge=(parts.skills+parts.recovery)-(other.skills+other.recovery);
+ if(parts.mood-other.mood>=difference-1e-7)return 'Training and skills are close. Mood Effect gives this card the edge over '+name+'.';
+ if(factor==='training'&&skillEdge<-.1)return 'This card’s training gains outweigh the stronger skill options on '+name+'.';
+ if(factor==='skills'&&parts.training<other.training)return name+' scores higher for training, but this card adds more useful skills for this lineup.';
  const points={
+  mood:'its Mood Effect helps settle a close comparison',
   role:'the deck needs '+x.c.t+' more than another '+alt.c.t+' support',
   training:'its training effects score higher at the selected levels',
   career:x.link?'its '+DB.scenarios[o.sc].n+' link gets extra weight':'its career and perk bonuses score higher',
-  skills:'its skills and hints fit the race and the rest of the deck better',
+  skills:'its skills and skill point bonuses offer more for this lineup',
   recovery:'it covers a gold recovery need',
   races:'it offers more value from race and fan bonuses'
  };
@@ -2707,8 +2786,29 @@ function whyAlternative(x){
  return 'Compared with '+name+', '+points[factor]+'.'
 }
 
+// Call out a precise skill alternative only if it is eligible for this slot
+// and would add a new distance-and-style acceleration skill to this deck.
+function whySkillOption(x,target){
+ if(target.accel.length||res.held.includes(x))return '';
+ const exact=id=>{
+  const k=DB.skills[id],axes=skillAxes(id,o);
+  return k.k==='Acceleration'&&k.r===2&&axes.includes('d')&&axes.includes('s')
+ };
+ if(res.team.some(card=>card.gold.some(exact)))return '';
+ for(const option of res.replacements.get(x.c.id)||[]){
+  if(option.c.t!==x.c.t||option.training>=x.training)continue;
+  const id=option.gold.find(exact);
+  if(id==null)continue;
+  const label=DB.skills[id].n;
+  return `<p class="whyOption">For ${esc(o.d)} and ${esc(o.s)}, ${esc(option.c.n)} offers ${esc(label)}. This pick scores higher for training. ${button('skillSwap',x.c.id+'-'+id,'See skill option','plain small')}</p>`
+ }
+ return ''
+}
 function whyPanel(t,opened){
- const target=raceTarget(o);
+ const target=res.fit.target;
+ const known=target.heals.map(i=>DB.skills[i].n);
+ const kit=known.length?t.n+' can access '+known.join(', ')+'. '+(target.covered?'Extra recovery gets little weight, leaving more room for Power.':'Additional recovery skills count less.'):'';
+
  const rows=res.slots.map((x,i)=>{
   if(!x)return '';
   const c=x.c,others=res.team.filter(y=>y!==x),pinned=res.held.includes(x);
@@ -2724,7 +2824,9 @@ function whyPanel(t,opened){
     ${conditional?'<p class="whyEst">'+esc(conditional)+'</p>':''}
     <p>${esc(whyPlace(x,i))}</p>
     <p>${esc(whyEffect(x))}</p><p>${esc(whySkill(x,t,target,others))}</p>
+    ${x.v[2]>0?`<p class="whyMood">Mood Effect · +${num(x.v[2])}%${x.v[2]!==x.f[2]?' including the conditional estimate':''}. This carries the least weight.</p>`:''}
     <p class="whyCompare">${esc(compare)}</p>${whyDelta(x,target)}
+    ${whySkillOption(x,target)}
     <div class="whyActions">${button('info',c.id,'Card details','mini') }${button('swap',c.id,ic('swap',14)+' Swap','mini')}</div>
    </div>
   </details>`
@@ -2733,6 +2835,8 @@ function whyPanel(t,opened){
  return `<section id="deckWhy" aria-label="Why these cards" tabindex="-1">
   ${sectionTitle('Why these cards?',button('whyBack','','Settings ↑','plain small'))}
   <div class="whyIntro"><strong>${esc(t.n)} · ${esc([o.g,o.d,o.s].join(' · '))}</strong>
+  <p>Training comes first, with the most weight on ${esc(target.focus[0])} and ${esc(target.focus[1])}. Usable skills come next. Mood Effect matters least.</p>
+  ${kit?`<p class="whyKit">${esc(kit)}</p>`:''}
   <p>${order}</p>${axes.some(k=>target.gap[k])?`<p>${esc(target.note)}</p>`:''}</div>
   ${res.team.length?whyStarts(t):''}
   ${rows||'<p class="note">Add an eligible support to see its role here.</p>'}
@@ -2953,7 +3057,7 @@ function reason(x){
 
 function summary(t,team){
  const skillIds=[...new Set(team.flatMap(x=>x.skills.map(y=>y[0])))];
- const natural=t.skills.filter(i=>relevant(i,o)&&DB.skills[i].k==='Recovery'&&DB.skills[i].r===2);
+ const natural=res.fit.target.heals;
  const golds=skillIds.filter(i=>DB.skills[i].r===2),rec=golds.filter(i=>DB.skills[i].k==='Recovery');
  const sum=k=>team.reduce((n,x)=>n+x.f[k],0),types=TYPES.map(n=>[n,team.filter(x=>x.c.t===n).length]).filter(a=>a[1]);
  const warns=[],weak=[[o.g,t.ap[GROUNDS.indexOf(o.g)]],[o.d,t.ap[2+DISTS.indexOf(o.d)]],[o.s,t.ap[6+STYLES.indexOf(o.s)]]].filter(x=>x[1]>'A'&&x[1]!=='S');
@@ -2968,7 +3072,7 @@ function summary(t,team){
  <div class="summary">${[[sum(15)+'%','Race bonus'],[sum(16)+'%','Fan bonus'],[skillIds.length,'Matching skills'],[rec.length,'Gold recoveries']].map(([n,name])=>`<article><b>${n}</b><span>${name}</span></article>`).join('')}</div>
  ${warns.length?`<div class="alert above">${warns.join('<br>')}</div>`:''}
  <div class="rowtitle">Gold skills to look for</div><div class="chips" style="margin-top:7px">${skillTags(golds,true)}</div>
- ${natural.length?`<p class="note below">${esc(t.n)} also has a recovery option through potential or innate skills · ${natural.map(i=>esc(DB.skills[i].n)).join(', ')}.</p>`:''}
+ ${natural.length?`<p class="note below">${esc(t.n)} has access to recovery through the selected outfit · ${natural.map(i=>esc(DB.skills[i].n)).join(', ')}.</p>`:''}
  <div class="small below">Skills depend on hints and events. Card Info shows conditional bonuses and their triggers.</div>
  <details class="below"><summary>All matching skills (${skillIds.length})</summary><div class="chips">${skillTags(skillIds)}</div></details>
  </div>`
@@ -3014,12 +3118,12 @@ function rows(reset=false){
  table.scrollTop=top;table.scrollLeft=left
 }
 
-function swap(id){
+function swap(id,skillName=''){
  const target=res.team.find(y=>y.c.id===id);if(!target)return;
  swapTarget=target;
  const xs=res.replacements.get(id)||[];
  const pool=target.b?'All eligible friend cards, including unowned supports.':o.pool==='mine'?'Your eligible cards at their current levels.':'Eligible cards from your selected pool.';
- openBox(target.b?'Slot 6 · Borrow from a friend':'Swap '+target.c.n,`<p>${pool} Padock ranks each option with the rest of this deck fixed. Selecting a card pins it and rebalances the deck.</p>
+ openBox(target.b?'Slot 6 · Borrow from a friend':'Swap '+target.c.n,`<p>${pool} Padock keeps your other picks fixed when comparing stats, then skills, then Mood Effect. Selecting a card pins it and rebalances the deck.</p>
  <div class="tools swapFilters"><input class="search" id="swapfind" type="search" placeholder="Name or skill" aria-label="Search replacements">${select('swaptype',[['','All types'],...TYPES],'','Filter replacement type')}</div>
  <div class="swapOrder"><strong>${ic('order',16)} Best fit first</strong><span id="swapCount" role="status"></span></div>
  <div id="swaps" class="clip" role="list" aria-label="Replacements ranked by deck fit"></div>`);
@@ -3032,12 +3136,12 @@ function swap(id){
    <span class="swapRank" aria-label="Rank ${i+1}">#${i+1}</span>${face(x.c)}
    <div class="flexmin"><div class="swapName"><b>${esc(x.c.n)}</b> ${rarity(x.c)} ${i===0?'<span class="bestSwap">Top pick</span>':''}</div>
    <div class="dim">${x.c.t} · ${esc(x.c.title)} · Lv ${x.lv}</div> ${whyStatBadges(x,true)}
-   <small>${fmt(x.f[1],1)} friendship · ${fmt(x.f[8],8)} training · ${x.f[19]} priority</small></div>
+   <small>${fmt(x.f[1],1)} friendship · ${fmt(x.f[8],8)} training · ${x.f[19]} specialty · ${fmt(x.f[2],2)} mood</small></div>
    ${button('take',x.c.id,'Select','mini tint','Select '+x.c.n+' · '+x.c.title)}</div>`).join('')||
    (xs.length?'<p>No matches. Clear the search or choose All types.</p>':'<p>No eligible replacements. Add cards to your pool or clear exclusions.</p>');
   results.scrollTop=0
  }
- list();query.oninput=list;kind.onchange=list;
+ query.value=skillName;list();query.oninput=list;kind.onchange=list;
 }
 function renderSaved(){
  main.innerHTML=titlebar('Local to this browser','Saved decks',button('nav','plan','Back to planner','btn'))+
@@ -3068,7 +3172,9 @@ function about(){
  openBox('How Padock picks cards',`<p>Pick a trainee and a race. The planner starts with a top aptitude in each category. Select your actual target if several grades tie.</p>
  <h3>1 · Choose your pool</h3><p>All cards and Budget are examples. Budget includes R and SR cards plus non-gacha SSRs, including past rewards. My collection fills slots 1–5 using your own cards at their saved levels.</p>
  <p>Slot 6 always recommends a support to borrow from a friend. Any support type can fill it. Use Change to match a card your friend offers. Borrowed cards start at max level, and you can adjust their stars separately. The link below slot 6 opens uma.moe with the exact support and minimum limit breaks selected. Tap a trainer’s ID there to copy it, then search for that ID in the game. For more options, open the card and choose Any LB. The finder lists Global trainers only.</p>
- <h3>2 · Compare the lineup</h3><p>Recommendations estimate how well a lineup fits your race. The search rewards training bonuses, friendship, priority, early bond, skills matching the race, and scenario links. It balances Speed and Wit with growth rates and distance needs. Longer races give extra weight to stamina and gold recovery. Duplicate skills receive less weight.</p>
+ <h3>2 · Compare the lineup</h3><p>Choose Sprint, Mile, Medium or Long under Priority to set the distance and emphasize its main stats. The preset follows Distance if you change it. Best aptitudes switches to the trainee’s natural race settings.</p>
+ <p>Padock weighs stat gains first, usable skills second and Mood Effect last. It estimates training value from stat bonuses, friendship, specialty priority, starting bond and other effects at the selected level. Growth rates, career links and the remaining support types also matter.</p>
+ <p>Only the five best new skills on a card earn points, with diminishing returns. The planner caps their combined value at 24% of that card’s training score before applying your priority. Skill coverage increases that allowance slightly. Training stats cuts it by more than half. Skill points, the first matching skill for each race setting and a missing gold recovery add separate credit. Innate, potential and active unique skills count as available to the trainee.</p>
  <p>The planner removes the trainee’s own supports, conflicting group members, and scenario restrictions. It cannot guarantee skill activation, event completion, or exact stat targets. Check the course before committing.</p>
  <h3>3 · Read the stats</h3><p>A trainee’s stars set starting stats and the active unique skill. The planner gives a little less weight to stats gained from extra stars. A support’s stars show its limit breaks (LB). Zero means one copy. Four unlocks the maximum level. The stat tables include fixed unique effects once unlocked. Conditional bonuses are described separately. Specialty Priority affects how often a support trains in its specialty.</p>
  <p>Typical ranking assumes 60% uptime at 80 bond, 40% at full bond, three learned speed skills, facility level 3 and 100,000 fans. Advanced options let you ignore these estimates or use peak bonuses. Not every conditional effect is scored.</p>
@@ -3164,6 +3270,7 @@ document.addEventListener('change',async e=>{
  }
  if(Object.hasOwn(o,k)){
   o[k]=['sc','lb'].includes(k)?+el.value:el.value;
+  if(k==='goal'&&DISTS.includes(o.goal))o.d=o.goal;
   plan();if(k==='mode')$('.form details').open=true;$('[data-k="'+k+'"]')?.focus({preventScroll:true})
  }
 });
@@ -3200,7 +3307,7 @@ document.addEventListener('click',async e=>{
   case 'about':about();break;
   case 'close':modal.close();break;
   case 'choose':traineePicker();break;
-  case 'uma':if(enabled(DB.trainees[id])){Object.assign(o,{id,...defaultRace(DB.trainees[id],selectedRank(DB.trainees[id]))});updatePlan()}break;
+  case 'uma':if(enabled(DB.trainees[id])){setTraineeRace(id);updatePlan()}break;
   case 'trainee':profile();break;
   case 'info':cardInfo(id);break;
   case 'toggleOwn':if(enabled(c)){focused=id;const n=detail?.id===id?detail.lb:0;markOwned(c,inv[id]?null:{lb:n,lv:cap(c,n)})}modal.close();if(page==='plan')plan();break;
@@ -3212,6 +3319,7 @@ document.addEventListener('click',async e=>{
    persist();plan(false);toast(active?'Pick unpinned.':c.n+' pinned.');break
   }
   case 'swap':swap(id);break;
+  case 'skillSwap':{const [slot,skill]=v.split('-').map(Number);swap(slot,DB.skills[skill]?.n);break}
   case 'take':{
    o.pin=o.pin.filter(p=>p.id!==swapTarget.c.id);o.pin.push({id,b:swapTarget.b});
    o.exclude=[...new Set([...o.exclude,swapTarget.c.id])];updatePlan();toast('Replacement pinned. Removed card excluded.');break
